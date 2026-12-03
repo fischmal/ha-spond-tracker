@@ -376,3 +376,26 @@ def test_task_attributes_expose_the_pending_flag():
 def test_task_defaults_to_invited_when_flag_missing():
     sensor = SpondTasksSensor(_make_coordinator(tasks=[_active_task()]), MEMBER)
     assert sensor.extra_state_attributes["tasks"][0]["invited"] is True
+
+
+@pytest.mark.freeze_time("2026-06-15 12:00:00")
+def test_calendar_export_includes_all_fetched_events():
+    visible = [{**_today_event(), "uid": f"event-{i}"} for i in range(12)]
+    declined = {**_today_event(status="declined"), "uid": "declined"}
+    cancelled = {**_today_event(status="cancelled"), "uid": "cancelled"}
+    pending = {**_today_event(status="not_invited"), "uid": "pending", "invited": False}
+    events = [*visible, declined, cancelled, pending]
+    sensor = SpondEventsSensor(_make_coordinator(events), MEMBER)
+    attrs = sensor.extra_state_attributes
+    assert attrs["all_events_count"] == 15
+    assert attrs["all_events"] == events
+    assert attrs["upcoming_count"] == 13
+    assert attrs["upcoming_events"] == visible[:10]
+    assert attrs["not_invited_count"] == 1
+
+
+def test_calendar_export_empty_event_set():
+    sensor = SpondEventsSensor(_make_coordinator(), MEMBER)
+    attrs = sensor.extra_state_attributes
+    assert attrs["all_events_count"] == 0
+    assert attrs["all_events"] == []

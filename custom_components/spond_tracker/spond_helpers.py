@@ -37,6 +37,9 @@ def event_fingerprint(e: dict) -> dict:
         "start": e.get("start"),
         "end": e.get("end"),
         "location": e.get("location"),
+        "address": e.get("address"),
+        "latitude": (e.get("location_raw") or {}).get("latitude"),
+        "longitude": (e.get("location_raw") or {}).get("longitude"),
         "meetup": e.get("meetup"),
         "status": e.get("status"),
         # Flips the moment the invitation is sent, which is the first point at
@@ -455,6 +458,22 @@ def process_raw_events(
                     "match": is_match,
                     "location": location,
                     "address": address,
+                    "location_raw": {
+                        key: value
+                        for key, value in (ev.get("location") or {}).items()
+                        if key
+                        in (
+                            "id",
+                            "feature",
+                            "address",
+                            "latitude",
+                            "longitude",
+                            "postalCode",
+                            "country",
+                            "administrativeAreaLevel1",
+                            "locality",
+                        )
+                    },
                     "status": status,
                     "invited": not pending_invite,
                     "invite_time": invite_time,
