@@ -184,6 +184,20 @@ One `calendar.<member>` entity per tracked member. Each entry shows:
 Each event in `today_events`, `next_event` and `upcoming_events` carries `meetup` (ISO 8601 UTC, or `null` when
 the event has no separate meet-up time) and `match` (`true` for match events).
 
+For external calendar automations, the events sensor also exposes:
+
+- `all_events`: all events fetched for the member, including declined and cancelled events.
+- `all_events_count`: the number of entries in `all_events`.
+- `location_raw` on each event: available location metadata, including original
+  `latitude` and `longitude`, address and postal code. It is an empty dictionary
+  when no location is supplied.
+
+The existing `upcoming_events` list remains limited to ten visible events.
+The full list is still bounded by the configured fetching windows and API
+results; absence from the list does not establish that an event was cancelled.
+Address and coordinate changes are included in event change detection.
+See [Recorder / history](#recorder--history) for storage considerations.
+
 Tasks on an event whose invitation is still unsent carry `invited: false` and
 `invite_time`, and their calendar entry is parenthesised the same way.
 
@@ -459,7 +473,7 @@ additions, removals, or changes since the previous poll.
 
 ## Recorder / history
 
-Sensor attributes (`today_events`, `upcoming_events`, `tasks`) contain full
+Sensor attributes (`today_events`, `upcoming_events`, `all_events`, `tasks`) contain full
 event dicts and grow with the number of events. If you don't need history for
 these attributes, exclude them in `configuration.yaml` to keep your database
 small:
