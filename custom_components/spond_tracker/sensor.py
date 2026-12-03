@@ -122,6 +122,9 @@ class SpondEventsSensor(CoordinatorEntity[SpondDataUpdateCoordinator], SensorEnt
             "next_event": visible[0] if visible else None,
             "upcoming_count": len(visible),
             "upcoming_events": visible[:10],
+            # Full fetched event set for external calendar synchronisation.
+            "all_events_count": len(evs),
+            "all_events": evs,
             # Lets a card separate "has not replied" from "cannot reply yet"
             # without reaching into every event.
             "not_invited_count": sum(1 for e in visible if e.get("invited") is False),
