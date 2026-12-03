@@ -1051,3 +1051,55 @@ class TestMeetupTime:
         before = event_fingerprint({"title": "Match", "meetup": "2026-10-08T16:40:00Z"})
         after = event_fingerprint({"title": "Match", "meetup": "2026-10-08T16:10:00Z"})
         assert before != after
+
+
+def test_calendar_export_location_metadata():
+    cn, su, epm, tpm = _fresh_state("alice")
+    ev = _make_event("e1", "m1", "Alice", location="Field", address="Main St 1")
+    ev["location"].update(
+        {
+            "latitude": 51.0,
+            "longitude": 12.0,
+            "postalCode": "01234",
+            "country": "DE",
+            "unexpected": "not exported",
+        }
+    )
+    process_raw_events([ev], cn, su, epm, tpm)
+    exported = epm["alice"][0]
+    assert exported["location"] == "Field"
+    assert exported["address"] == "Main St 1"
+    assert exported["location_raw"] == {
+        "feature": "Field",
+        "address": "Main St 1",
+        "latitude": 51.0,
+        "longitude": 12.0,
+        "postalCode": "01234",
+        "country": "DE",
+    }
+
+
+def test_calendar_export_missing_location():
+    cn, su, epm, tpm = _fresh_state("alice")
+    ev = _make_event("e1", "m1", "Alice")
+    ev["location"] = None
+    process_raw_events([ev], cn, su, epm, tpm)
+    assert epm["alice"][0]["location_raw"] == {}
+
+
+def test_calendar_export_coordinate_and_address_changes():
+    before = {
+        "location": "Field",
+        "address": "Main St 1",
+        "location_raw": {"latitude": 51.0, "longitude": 12.0},
+    }
+    after = {
+        **before,
+        "location_raw": {"latitude": 51.1, "longitude": 12.0},
+    }
+    assert event_fingerprint(before) != event_fingerprint(after)
+    assert event_fingerprint(before) != event_fingerprint({**before, "address": "Main St 2"})
+    assert event_fingerprint(before) != event_fingerprint(
+        {**before, "location_raw": {"latitude": 51.0, "longitude": 12.1}}
+    )
+    assert event_fingerprint(before) != event_fingerprint({**before, "location_raw": {}})
