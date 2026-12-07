@@ -473,10 +473,13 @@ additions, removals, or changes since the previous poll.
 
 ## Recorder / history
 
-Sensor attributes (`today_events`, `upcoming_events`, `all_events`, `tasks`) contain full
-event dicts and grow with the number of events. If you don't need history for
-these attributes, exclude them in `configuration.yaml` to keep your database
-small:
+The event sensor keeps `today_events`, `upcoming_events`, `all_events`,
+`next_event` and `last_updated` available in its live state, but excludes them
+from Recorder history to avoid large database entries. Numeric states and
+count attributes remain recordable. No configuration change is needed.
+
+If you do not need any history for Spond sensors (including the task sensor),
+you may additionally exclude the entities in `configuration.yaml`:
 
 ```yaml
 recorder:
@@ -484,9 +487,6 @@ recorder:
     entity_globs:
       - sensor.spond_*
 ```
-
-To keep the numeric state but skip the large attributes, use
-`exclude_attributes` (available in HA 2024.2+).
 
 ## Troubleshooting
 
