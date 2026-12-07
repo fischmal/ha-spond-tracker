@@ -62,6 +62,10 @@ class SpondEventsSensor(CoordinatorEntity[SpondDataUpdateCoordinator], SensorEnt
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_has_entity_name = True
     _attr_native_unit_of_measurement = "events"
+    # Keep large event payloads available to automations, but out of Recorder.
+    _unrecorded_attributes = frozenset(
+        {"all_events", "upcoming_events", "today_events", "next_event", "last_updated"}
+    )
 
     def __init__(self, coordinator: SpondDataUpdateCoordinator, member_cfg: dict) -> None:
         super().__init__(coordinator)
