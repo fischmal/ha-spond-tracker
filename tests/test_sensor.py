@@ -399,3 +399,29 @@ def test_calendar_export_empty_event_set():
     attrs = sensor.extra_state_attributes
     assert attrs["all_events_count"] == 0
     assert attrs["all_events"] == []
+
+
+@pytest.mark.freeze_time("2026-06-15 12:00:00")
+def test_calendar_export_large_attributes_are_live_but_not_recorded():
+    event = _today_event()
+    event["location_raw"] = {"latitude": 51.0, "longitude": 12.0}
+    sensor = SpondEventsSensor(_make_coordinator([event]), MEMBER)
+    attrs = sensor.extra_state_attributes
+    excluded = sensor.unrecorded_attributes
+    assert {
+        "all_events",
+        "upcoming_events",
+        "today_events",
+        "next_event",
+        "last_updated",
+    } <= excluded
+    assert {"today_count", "upcoming_count", "all_events_count", "not_invited_count"}.isdisjoint(
+        excluded
+    )
+    assert attrs["all_events"] == [event]
+    assert attrs["upcoming_events"] == [event]
+    assert attrs["today_events"] == [event]
+    assert attrs["next_event"] == event
+    assert attrs["last_updated"]
+    assert attrs["all_events_count"] == 1
+    assert sensor.native_value == 1
