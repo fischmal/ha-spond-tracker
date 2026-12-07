@@ -407,7 +407,7 @@ def test_calendar_export_large_attributes_are_live_but_not_recorded():
     event["location_raw"] = {"latitude": 51.0, "longitude": 12.0}
     sensor = SpondEventsSensor(_make_coordinator([event]), MEMBER)
     attrs = sensor.extra_state_attributes
-    excluded = sensor.unrecorded_attributes
+    excluded = SpondEventsSensor._unrecorded_attributes
     assert {
         "all_events",
         "upcoming_events",
