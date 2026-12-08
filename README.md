@@ -198,6 +198,17 @@ The existing `upcoming_events` list remains limited to ten visible events.
 The full list is still bounded by the configured fetching windows and API
 results; absence from the list does not establish that an event was cancelled.
 Address and coordinate changes are included in event change detection.
+Invalid or incomplete coordinate pairs are omitted; the event and available
+address metadata are kept.
+
+A successful poll requires a complete response from every configured account
+and every requested window. Malformed or truncated responses and request
+failures leave the last successful coordinator snapshot intact, mark entities
+unavailable, and do not emit removal events from partial data. Export
+automations should check entity availability and the `last_updated` timestamp.
+A manual Home Assistant `homeassistant.update_entity` action requests a refresh
+through the coordinator and may be debounced; exporting to an external system
+does not itself refresh Spond. A later successful poll restores availability.
 See [Recorder / history](#recorder--history) for storage considerations.
 
 Tasks on an event whose invitation is still unsent carry `invited: false` and
@@ -489,6 +500,12 @@ recorder:
     entity_globs:
       - sensor.spond_*
 ```
+
+## Diagnostics
+
+Downloaded diagnostics contain aggregate counts, polling settings, language,
+and last successful poll information, not usernames, passwords, member names,
+event details, or task details. Review diagnostics before sharing.
 
 ## Troubleshooting
 
