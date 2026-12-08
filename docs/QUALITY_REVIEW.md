@@ -94,3 +94,14 @@ No regressions in stable entity IDs, Spond UIDs, current attributes, calendar ti
 - The fork-specific issue tracker URL is required by HACS; enable Issues on the fork before treating it as a working support link.
 
 These fixes require a new CI run and an installed integration smoke test before the findings can be marked verified.
+
+## 0.14.0 implementation evidence — pending CI and installation checks
+
+- Q01: reject partial, malformed and ceiling-limited snapshots before publishing a new timestamp or event differences; test preservation and recovery. This intentionally prioritizes consistency over partial availability.
+- Q02: aggregate-only diagnostics and sanitized poll/task response errors; privacy tests. Full config-flow logging review remains open.
+- Q03: classify typed SDK and HTTP authentication errors with a narrow fallback matching the pinned SDK response prefix; test positive and negative cases.
+- Q04: regression test real HA entity setup, update action dispatch, reload and unload; document refresh debounce and separate export freshness. Actual live API refresh still needs installation verification.
+- Q05: invalid GPS pairs omitted, valid pairs retained; regression coverage. Actual Recorder database integration test remains open.
+- Q06: avoid duplicate account warnings while unavailable and retain recovery messages.
+- Baseline coverage: 905/1080 statements (83.8%) from the 0.13.3 CI report. New coverage must be measured after CI; no claim of Silver or Gold compliance.
+- Remaining: full Recorder integration test, additional lifecycle/migration and Config Flow coverage, cross-account conflicting RSVP policy, shared HTTP-session support, strict typing and end-to-end live installation checks.
