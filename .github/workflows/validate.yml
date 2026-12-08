@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
   schedule:
     # Weekly to catch breaking changes in HACS' validator itself.
     - cron: "0 6 * * 1"
