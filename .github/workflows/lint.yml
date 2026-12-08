@@ -90,4 +90,11 @@ jobs:
       - name: Install dev dependencies
         run: pip install -r requirements-dev.txt
       - name: pytest
-        run: pytest
+        run: pytest --cov=custom_components.spond_tracker --cov-report=term-missing
+
+  hassfest:
+    name: Hassfest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: home-assistant/actions/hassfest@master
