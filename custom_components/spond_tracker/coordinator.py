@@ -204,6 +204,18 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
                             days,
                         )
                     batches.append(raw_events)
+                # seen_uids dedupes the overlap between the two fetches, exactly as
+                # it already dedupes an event shared by two accounts.
+                for raw_events in batches:
+                    process_raw_events(
+                        raw_events,
+                        canonical_names,
+                        seen_uids,
+                        events_per_member,
+                        tasks_per_member,
+                        account=acc_username,
+                        now=now_utc,
+                    )
                 successful_accounts += 1
             except Exception as exc:
                 auth_failed = is_auth_error(exc)
@@ -221,19 +233,6 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
                 if s is not None:
                     with contextlib.suppress(Exception):
                         await s.clientsession.close()
-
-            # seen_uids dedupes the overlap between the two fetches, exactly as
-            # it already dedupes an event shared by two accounts.
-            for raw_events in batches:
-                process_raw_events(
-                    raw_events,
-                    canonical_names,
-                    seen_uids,
-                    events_per_member,
-                    tasks_per_member,
-                    account=acc_username,
-                    now=now_utc,
-                )
 
         if not accounts or successful_accounts != len(accounts) or incomplete:
             if accounts and auth_failures == len(accounts):
@@ -445,25 +444,19 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
                 url, headers=s.auth_headers, json={"accepted": accepted}
             ) as r:
                 if r.status != 200:
-                    body = (await r.text())[:200]
-                    raise HomeAssistantError(
-                        f"Spond rejected the response to '{task['task_name']}' "
-                        f"(HTTP {r.status}): {body}"
-                    )
+                    raise HomeAssistantError(f"Spond rejected the task response (HTTP {r.status})")
         except HomeAssistantError:
             raise
         except Exception as err:
             raise HomeAssistantError(
-                f"Could not reach Spond to answer '{task['task_name']}': {err}"
-            ) from err
+                f"Could not reach Spond to answer the task ({type(err).__name__})"
+            ) from None
         finally:
             with contextlib.suppress(Exception):
                 await s.clientsession.close()
 
         _LOGGER.info(
-            "Spond task '%s' for %s set to %s",
-            task["task_name"],
-            canonical,
+            "Spond task response set to %s",
             "accepted" if accepted else "declined",
         )
         # Answering settles the question, so any snooze on it is moot.
