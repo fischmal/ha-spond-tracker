@@ -45,8 +45,9 @@ def _flatten(d: dict, prefix: str = "") -> set[str]:
 
 
 def _load_json(lang: str) -> dict:
-    path = NATIVE_TRANSLATIONS_DIR / f"{lang}.json"
-    return json.loads(path.read_text())
+    data, resolved = native_load_translations(NATIVE_TRANSLATIONS_DIR, lang)
+    assert resolved == lang
+    return data
 
 
 # ── TestNativeLoadTranslations ────────────────────────────────────────────────
@@ -94,7 +95,7 @@ class TestNativeTranslationParity:
         sorted(p.name for p in NATIVE_TRANSLATIONS_DIR.glob("*.json") if p.name != "en.json"),
     )
     def test_keys_match_en(self, lang_file: str) -> None:
-        en_keys = _flatten(_load_json("en"))
+        en_keys = _flatten(json.loads((NATIVE_TRANSLATIONS_DIR / "en.json").read_text()))
         other = json.loads((NATIVE_TRANSLATIONS_DIR / lang_file).read_text())
         other_keys = _flatten(other)
         assert en_keys == other_keys, (
@@ -267,3 +268,19 @@ class TestNativeStatusEmojiAndMarker:
     def test_status_emoji_count_matches_known_statuses(self) -> None:
         # Guard against accidentally adding a status in one place and not the other
         assert set(NATIVE_STATUS_EMOJI.keys()) == set(_KNOWN_STATUSES)
+
+
+@pytest.mark.parametrize("lang", ["en", "nb"])
+def test_calendar_strings_are_separate_from_ha_translations(lang: str) -> None:
+    ui = json.loads((NATIVE_TRANSLATIONS_DIR / f"{lang}.json").read_text())
+    assert "calendar" not in ui
+    runtime = json.loads(
+        (NATIVE_TRANSLATIONS_DIR.parent / "calendar_translations" / f"{lang}.json").read_text()
+    )
+    english = json.loads(
+        (NATIVE_TRANSLATIONS_DIR.parent / "calendar_translations" / "en.json").read_text()
+    )
+    assert _flatten(runtime) == _flatten(english)
+    data, resolved = native_load_translations(NATIVE_TRANSLATIONS_DIR, lang)
+    assert resolved == lang
+    assert data == {**ui, "calendar": runtime}
