@@ -275,6 +275,41 @@ def dedup_members_by_first_token(members: list[dict]) -> list[dict]:
     return result
 
 
+def normalize_location(raw: object) -> dict:
+    """Keep supported location metadata and only complete, valid GPS pairs."""
+    if not isinstance(raw, dict):
+        return {}
+    location = {
+        key: value
+        for key, value in raw.items()
+        if key
+        in (
+            "id",
+            "feature",
+            "address",
+            "latitude",
+            "longitude",
+            "postalCode",
+            "country",
+            "administrativeAreaLevel1",
+            "locality",
+        )
+    }
+    lat = location.get("latitude")
+    lon = location.get("longitude")
+    if (
+        not isinstance(lat, (int, float))
+        or isinstance(lat, bool)
+        or not -90 <= lat <= 90
+        or not isinstance(lon, (int, float))
+        or isinstance(lon, bool)
+        or not -180 <= lon <= 180
+    ):
+        location.pop("latitude", None)
+        location.pop("longitude", None)
+    return location
+
+
 def process_raw_events(
     raw_events: list[dict],
     canonical_names: set[str],
@@ -316,8 +351,9 @@ def process_raw_events(
         cancelled = bool(ev.get("cancelled"))
         pending_invite = invitation_pending(ev, now)
         invite_time = ev.get("inviteTime") if pending_invite else None
-        location = (ev.get("location") or {}).get("feature") or ""
-        address = (ev.get("location") or {}).get("address") or ""
+        location_raw = normalize_location(ev.get("location"))
+        location = location_raw.get("feature") or ""
+        address = location_raw.get("address") or ""
         meetup = meetup_time(ev)
         is_match = bool(ev.get("matchEvent"))
 
@@ -458,22 +494,7 @@ def process_raw_events(
                     "match": is_match,
                     "location": location,
                     "address": address,
-                    "location_raw": {
-                        key: value
-                        for key, value in (ev.get("location") or {}).items()
-                        if key
-                        in (
-                            "id",
-                            "feature",
-                            "address",
-                            "latitude",
-                            "longitude",
-                            "postalCode",
-                            "country",
-                            "administrativeAreaLevel1",
-                            "locality",
-                        )
-                    },
+                    "location_raw": dict(location_raw),
                     "status": status,
                     "invited": not pending_invite,
                     "invite_time": invite_time,
