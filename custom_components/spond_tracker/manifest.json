@@ -1,18 +1,16 @@
 {
   "domain": "spond_tracker",
   "name": "Spond Tracker",
-  "version": "0.13.2",
+  "version": "0.13.3",
   "codeowners": [
     "@agjendem"
   ],
   "config_flow": true,
-  "documentation": "https://github.com/agjendem/ha-spond-tracker",
+  "documentation": "https://github.com/fischmal/ha-spond-tracker",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
   "requirements": [
     "spond==1.2.1"
   ],
-  "homeassistant": "2026.3.0",
-  "issue_tracker": "https://github.com/agjendem/ha-spond-tracker/issues",
-  "quality_scale": "gold"
+  "homeassistant": "2026.3.0"
 }
