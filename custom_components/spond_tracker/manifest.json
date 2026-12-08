@@ -1,10 +1,16 @@
 {
   "domain": "spond_tracker",
   "name": "Spond Tracker",
+  "categories": [
+    "productivity_information.calendars_todos"
+  ],
   "codeowners": [
     "@agjendem"
   ],
   "config_flow": true,
+  "connectivity": [
+    "cloud"
+  ],
   "documentation": "https://github.com/fischmal/ha-spond-tracker",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
