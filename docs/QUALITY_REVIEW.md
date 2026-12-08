@@ -85,3 +85,12 @@ Baseline: fork v0.13.2, commit `3fb4831c6f9ede695ee82ecb567e6489a96c782e`. Initi
 ## Release gates
 
 No regressions in stable entity IDs, Spond UIDs, current attributes, calendar times, or export data. Each new bug fix needs an appropriate test; CI checks must pass. Test actual HA installation and downstream export separately from unit tests. Do not send changes upstream without approval. Use multiple PRs if useful but avoid unnecessary HACS releases.
+
+## First Hassfest findings (0.13.3)
+
+- Minimum HA version belongs in `hacs.json`, not in the integration manifest; the existing 2026.3.0 minimum is retained.
+- Custom runtime calendar strings are now stored in `calendar_translations/`, separate from HA's translation schema. The runtime loader retains its combined dictionary contract, with parity and preservation tests.
+- UI-only setup is declared using `cv.config_entry_only_config_schema(DOMAIN)`.
+- The fork-specific issue tracker URL is required by HACS; enable Issues on the fork before treating it as a working support link.
+
+These fixes require a new CI run and an installed integration smoke test before the findings can be marked verified.
