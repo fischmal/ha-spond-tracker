@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+from spond import AuthenticationError
 
 from custom_components.spond_tracker.const import (
     CONF_ACCOUNTS,
@@ -99,7 +100,7 @@ async def test_poll_records_timestamp(mock_spond_cls, hass):
 
 @patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
 async def test_auth_failure_raises_config_entry_auth_failed(mock_spond_cls, hass):
-    mock_spond_cls.return_value = _mock_spond_instance(error=Exception("401 unauthorized"))
+    mock_spond_cls.return_value = _mock_spond_instance(error=AuthenticationError("credentials rejected"))
     coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
     coord.strings = {}
     with (
@@ -111,7 +112,7 @@ async def test_auth_failure_raises_config_entry_auth_failed(mock_spond_cls, hass
 
 @patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
 async def test_forbidden_also_raises_config_entry_auth_failed(mock_spond_cls, hass):
-    mock_spond_cls.return_value = _mock_spond_instance(error=Exception("403 forbidden"))
+    mock_spond_cls.return_value = _mock_spond_instance(error=ValueError("Request failed with status 403: forbidden"))
     coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
     coord.strings = {}
     with (
@@ -369,3 +370,130 @@ async def test_night_polling_is_off_by_default(mock_spond_cls, hass):
     coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
     await _do_refresh(coord)
     assert coord.update_interval == timedelta(minutes=30)
+
+
+def _practice_event():
+    return {
+        "id": "practice-1",
+        "heading": "Practice",
+        "startTimestamp": NOW.isoformat(),
+        "endTimestamp": TOMORROW.isoformat(),
+        "cancelled": False,
+        "behalfOfIds": ["m1"],
+        "recipients": {"group": {"members": [{"id": "m1", "firstName": "Alice"}]}},
+        "responses": {"acceptedIds": ["m1"]},
+        "tasks": {},
+    }
+
+
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_partial_account_failure_preserves_last_complete_snapshot(mock_spond_cls, hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            CONF_ACCOUNTS: [
+                *MOCK_ACCOUNTS,
+                {CONF_USERNAME: "other@example.com", CONF_PASSWORD: "other-secret"},
+            ],
+            CONF_MEMBERS: MOCK_MEMBERS,
+        },
+        options={},
+    )
+    entry.add_to_hass(hass)
+    coord = SpondDataUpdateCoordinator(hass, entry)
+    mock_spond_cls.side_effect = [
+        _mock_spond_instance(events=[_practice_event()]),
+        _mock_spond_instance(),
+    ]
+    await _do_refresh(coord)
+    previous = coord.data
+    assert len(previous.events["alice"]) == 1
+    fingerprints = dict(coord._previous_fingerprints)
+    removed = []
+    hass.bus.async_listen("spond_event_removed", removed.append)
+    mock_spond_cls.side_effect = [
+        _mock_spond_instance(),
+        _mock_spond_instance(error=TimeoutError("timeout")),
+    ]
+    await _do_refresh(coord)
+    await hass.async_block_till_done()
+    assert not coord.last_update_success
+    assert coord.data is previous
+    assert coord._previous_fingerprints == fingerprints
+    assert not removed
+    mock_spond_cls.side_effect = [
+        _mock_spond_instance(),
+        _mock_spond_instance(),
+    ]
+    await _do_refresh(coord)
+    await hass.async_block_till_done()
+    assert coord.last_update_success
+    assert coord.data.events["alice"] == []
+    assert len(removed) == 1
+
+
+@pytest.mark.parametrize("response", [None, {"error": "invalid"}, ["bad"], [{}]])
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_malformed_snapshot_is_rejected(mock_spond_cls, hass, response):
+    coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    mock_spond_cls.return_value = _mock_spond_instance(events=[_practice_event()])
+    await _do_refresh(coord)
+    previous = coord.data
+    mock_spond_cls.return_value.get_events.return_value = response
+    await _do_refresh(coord)
+    assert not coord.last_update_success
+    assert coord.data is previous
+
+
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_second_fetch_failure_preserves_complete_snapshot(mock_spond_cls, hass):
+    entry = _make_entry(hass, options={CONF_INCLUDE_UNINVITED: True})
+    coord = SpondDataUpdateCoordinator(hass, entry)
+    instance = _mock_spond_instance(events=[_practice_event()])
+    mock_spond_cls.return_value = instance
+    await _do_refresh(coord)
+    previous = coord.data
+    instance.get_events.side_effect = [[], TimeoutError("timeout")]
+    await _do_refresh(coord)
+    assert not coord.last_update_success
+    assert coord.data is previous
+
+
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_empty_snapshot_followed_by_event_fires_added(mock_spond_cls, hass):
+    coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    mock_spond_cls.return_value = _mock_spond_instance()
+    await _do_refresh(coord)
+    added = []
+    hass.bus.async_listen("spond_event_added", added.append)
+    mock_spond_cls.return_value = _mock_spond_instance(events=[_practice_event()])
+    await _do_refresh(coord)
+    await hass.async_block_till_done()
+    assert len(added) == 1
+    assert added[0].data["uid"] == "practice-1"
+
+
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_truncated_snapshot_does_not_replace_data(mock_spond_cls, hass):
+    coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    mock_spond_cls.return_value = _mock_spond_instance(events=[_practice_event()])
+    await _do_refresh(coord)
+    previous = coord.data
+    mock_spond_cls.return_value = _mock_spond_instance(
+        events=[{"id": f"e{i}"} for i in range(MAX_EVENTS)]
+    )
+    await _do_refresh(coord)
+    assert not coord.last_update_success
+    assert coord.data is previous
+
+
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_poll_logs_do_not_include_credentials_or_response_body(mock_spond_cls, hass, caplog):
+    coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    mock_spond_cls.return_value = _mock_spond_instance(
+        error=ValueError("Request failed with status 500: sensitive-response-body")
+    )
+    await _do_refresh(coord)
+    assert not coord.last_update_success
+    assert "sensitive-response-body" not in caplog.text
+    assert "user@example.com" not in caplog.text
