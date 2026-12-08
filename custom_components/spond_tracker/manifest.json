@@ -1,7 +1,6 @@
 {
   "domain": "spond_tracker",
   "name": "Spond Tracker",
-  "version": "0.13.3",
   "codeowners": [
     "@agjendem"
   ],
@@ -9,8 +8,9 @@
   "documentation": "https://github.com/fischmal/ha-spond-tracker",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/fischmal/ha-spond-tracker/issues",
   "requirements": [
     "spond==1.2.1"
   ],
-  "issue_tracker": "https://github.com/fischmal/ha-spond-tracker/issues"
+  "version": "0.13.3"
 }
