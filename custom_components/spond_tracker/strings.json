@@ -97,34 +97,6 @@
       "cannot_connect": "Could not reach Spond to look up members. Check your internet connection and try again."
     }
   },
-  "calendar": {
-    "cancelled_prefix": "CANCELLED: ",
-    "status_label": "Status",
-    "location_label": "Location",
-    "address_label": "Address",
-    "meetup_label": "Meet-up",
-    "start_label": "Start",
-    "match_start_label": "Match start",
-    "my_tasks_header": "My tasks:",
-    "all_tasks_header": "All tasks:",
-    "signed_up_suffix": "signed up",
-    "open_slot": "OPEN",
-    "adults_only": "adults only",
-    "co_assignees_with": "with",
-    "task_for": "Task for",
-    "on_event": "On event",
-    "task_signed_up": "Signed up",
-    "task_with": "With",
-    "main_event_cancelled": "⚠️ Main event is CANCELLED",
-    "status_accepted": "Accepted",
-    "status_declined": "Declined",
-    "status_waitinglist": "Waitinglist",
-    "status_unanswered": "Unanswered",
-    "status_not_invited": "Invitation not sent",
-    "invite_time_label": "Invitation goes out",
-    "status_unknown": "Unknown",
-    "status_cancelled": "Cancelled"
-  },
   "issues": {
     "cannot_connect": {
       "title": "Cannot connect to Spond",

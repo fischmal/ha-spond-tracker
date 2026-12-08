@@ -35,6 +35,8 @@ from .spond_helpers import dedup_members_by_first_token
 
 _LOGGER = logging.getLogger(__name__)
 
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Migrate config entry from v1 (flat credentials) to v2 (accounts list)."""

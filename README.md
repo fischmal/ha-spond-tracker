@@ -1,11 +1,13 @@
 # Spond Tracker for Home Assistant
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
-[![Latest release](https://img.shields.io/github/v/release/agjendem/ha-spond-tracker?display_name=tag&sort=semver)](https://github.com/agjendem/ha-spond-tracker/releases)
-[![Validate](https://github.com/agjendem/ha-spond-tracker/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/agjendem/ha-spond-tracker/actions/workflows/validate.yml)
-[![Lint](https://github.com/agjendem/ha-spond-tracker/actions/workflows/lint.yml/badge.svg?branch=main)](https://github.com/agjendem/ha-spond-tracker/actions/workflows/lint.yml)
+[![Latest release](https://img.shields.io/github/v/release/fischmal/ha-spond-tracker?display_name=tag&sort=semver)](https://github.com/fischmal/ha-spond-tracker/releases)
+[![Validate](https://github.com/fischmal/ha-spond-tracker/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/fischmal/ha-spond-tracker/actions/workflows/validate.yml)
+[![Lint](https://github.com/fischmal/ha-spond-tracker/actions/workflows/lint.yml/badge.svg?branch=main)](https://github.com/fischmal/ha-spond-tracker/actions/workflows/lint.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](./LICENSE)
 
+> This is a fork of [agjendem/ha-spond-tracker](https://github.com/agjendem/ha-spond-tracker) with calendar export extensions. See the [quality review and roadmap](docs/QUALITY_REVIEW.md) for the voluntary quality assessment; no official Home Assistant quality tier is claimed.
+>
 > **Unofficial integration** — not affiliated with or endorsed by [Spond](https://spond.com).
 
 A native Home Assistant integration that syncs [Spond](https://spond.com)
@@ -44,7 +46,7 @@ member by first name.
 ### Via HACS (recommended)
 
 1. HACS → menu (top right) → **Custom repositories**
-2. URL: `https://github.com/agjendem/ha-spond-tracker`, Category: **Integration**
+2. URL: `https://github.com/fischmal/ha-spond-tracker`, Category: **Integration**
 3. **ADD**, then find *Spond Tracker* in the Integration list → **Download**
 4. Restart Home Assistant.
 5. Go to **Settings → Devices & Services → Add Integration → Spond Tracker**
@@ -296,13 +298,13 @@ actions:
 The repo ships four blueprints that turn event-bus events into mobile
 notifications without writing automation YAML. Import via the badges below:
 
-[![Import: new task](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fagjendem%2Fha-spond-tracker%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fspond_new_task.yaml) **new task**
+[![Import: new task](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ffischmal%2Fha-spond-tracker%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fspond_new_task.yaml) **new task**
 
-[![Import: event cancelled](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fagjendem%2Fha-spond-tracker%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fspond_event_cancelled.yaml) **event cancelled**
+[![Import: event cancelled](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ffischmal%2Fha-spond-tracker%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fspond_event_cancelled.yaml) **event cancelled**
 
-[![Import: event changed](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fagjendem%2Fha-spond-tracker%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fspond_event_changed.yaml) **event changed**
+[![Import: event changed](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ffischmal%2Fha-spond-tracker%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fspond_event_changed.yaml) **event changed**
 
-[![Import: task reminder](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fagjendem%2Fha-spond-tracker%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fspond_task_reminder.yaml) **task reminder (before a task starts)**
+[![Import: task reminder](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ffischmal%2Fha-spond-tracker%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fspond_task_reminder.yaml) **task reminder (before a task starts)**
 
 ## Use cases
 
@@ -511,7 +513,7 @@ recorder:
 Requires **Python 3.13+** (the test suite targets HA 2026.x).
 
 ```bash
-git clone https://github.com/agjendem/ha-spond-tracker.git
+git clone https://github.com/fischmal/ha-spond-tracker.git
 cd ha-spond-tracker
 python3.13 -m venv .venv
 source .venv/bin/activate
