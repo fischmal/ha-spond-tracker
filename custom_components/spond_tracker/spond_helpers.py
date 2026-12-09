@@ -4,7 +4,90 @@ Nothing here touches HA or Spond directly.
 """
 
 import hashlib
+from collections.abc import Mapping
 from datetime import UTC, datetime, time, timedelta
+from typing import Any, NotRequired, TypedDict, cast
+
+# The unofficial SDK returns heterogeneous, untyped JSON. Keep that boundary
+# explicit while giving normalized internal records a concrete schema.
+RawRecord = dict[str, Any]
+
+
+class MemberRecord(TypedDict):
+    canonical: str
+    display_name: str
+
+
+class TaskView(TypedDict):
+    id: str | None
+    name: str
+    description: str
+    type: str
+    adults_only: bool
+    required: int
+    remaining: int | None
+    is_open: bool
+    by_state: dict[str, list[str]]
+    assigned: list[str]
+
+
+class MemberTaskDetail(TypedDict):
+    name: str
+    status: str
+    co_assignees: list[str]
+    required: int
+    assigned_count: int
+
+
+class AllTaskDetail(TypedDict):
+    name: str
+    assigned: list[str]
+    required: int
+    is_open: bool
+    adults_only: bool
+
+
+class EventRecord(TypedDict):
+    uid: str
+    title: str
+    start: str | None
+    end: str | None
+    meetup: str | None
+    match: bool
+    location: str
+    address: str
+    location_raw: RawRecord
+    status: str
+    invited: bool
+    invite_time: str | None
+    my_tasks: list[MemberTaskDetail]
+    all_tasks: list[AllTaskDetail]
+    open_tasks_count: int
+
+
+class TaskRecord(TypedDict):
+    task_uid_key: str
+    event_uid: str
+    task_id: str | None
+    member_id: str
+    account: str | None
+    task_name: str
+    task_type: str
+    status: str
+    adults_only: bool
+    event_title: str
+    start: str | None
+    end: str | None
+    location: str
+    address: str
+    required: int
+    assigned_count: int
+    co_assignees: list[str]
+    cancelled: bool
+    invited: bool
+    invite_time: str | None
+    snoozed_until: NotRequired[str | None]
+
 
 # A member sits in `unansweredIds` both when they genuinely have not replied and
 # when the invitation has not gone out at all. Only the first is actionable, so
@@ -24,11 +107,14 @@ def _check_duplicate_status(previous: str, current: str) -> None:
         raise ConflictingEventStatusError("Conflicting Spond event responses")
 
 
-def event_fingerprint(e: dict) -> dict:
+def event_fingerprint(e: Mapping[str, Any]) -> RawRecord:
     """Subset of event fields for change detection."""
-    my_task_names = tuple(
-        sorted(t.get("name") if isinstance(t, dict) else t for t in (e.get("my_tasks") or []))
-    )
+    task_names: list[str] = []
+    for task in e.get("my_tasks") or []:
+        name = task.get("name") if isinstance(task, dict) else task
+        if isinstance(name, str):
+            task_names.append(name)
+    my_task_names = tuple(sorted(task_names))
     my_task_states = tuple(
         sorted(
             f"{t.get('name')}:{t.get('status')}"
@@ -69,9 +155,9 @@ def stable_uid_for(spond_uid: str, canonical: str) -> str:
     return f"{h}@spond-sync.local"
 
 
-def member_canonical(mem: dict) -> str:
+def member_canonical(mem: RawRecord) -> str:
     """First-name first-token, lowercased — the stable identity key for a member dict."""
-    first_name = (mem.get("firstName") or "").strip()
+    first_name = cast(str, mem.get("firstName") or "").strip()
     return first_name.split()[0].lower() if first_name else ""
 
 
@@ -94,7 +180,7 @@ def device_name_for(display_name: str) -> str:
 TASK_STATES = ("accepted", "declined", "unanswered")
 
 
-def _assignee_ids(value) -> list[str]:
+def _assignee_ids(value: Any) -> list[str]:
     """Normalize a Spond task response list to plain member ids.
 
     Spond is inconsistent here: `accepted` and `declined` arrive as
@@ -109,7 +195,7 @@ def _assignee_ids(value) -> list[str]:
     return ids
 
 
-def people_in_event(ev: dict) -> dict[str, dict]:
+def people_in_event(ev: RawRecord) -> dict[str, MemberRecord]:
     """Map every member id appearing in an event to {canonical, display_name}.
 
     Spond splits the people in an event across separate lists: the players sit
@@ -121,9 +207,9 @@ def people_in_event(ev: dict) -> dict[str, dict]:
     """
     recipients = ev.get("recipients") or {}
     group = recipients.get("group") or {}
-    people: dict[str, dict] = {}
+    people: dict[str, MemberRecord] = {}
 
-    def _add(record: dict) -> None:
+    def _add(record: RawRecord) -> None:
         ident = record.get("id")
         if not ident or ident in people:
             return
@@ -147,7 +233,7 @@ def people_in_event(ev: dict) -> dict[str, dict]:
     return people
 
 
-def invitation_pending(ev: dict, now: datetime) -> bool:
+def invitation_pending(ev: RawRecord, now: datetime) -> bool:
     """True while an event's invitation has not been sent out yet.
 
     Spond schedules invitations: an event can sit in the calendar for weeks
@@ -169,7 +255,7 @@ def invitation_pending(ev: dict, now: datetime) -> bool:
     return invite_at > now
 
 
-def meetup_time(ev: dict) -> str | None:
+def meetup_time(ev: RawRecord) -> str | None:
     """When participants are asked to turn up, if that is before the start.
 
     Matches in particular have two times: the meet-up (Norwegian "oppmøte")
@@ -205,7 +291,7 @@ def meetup_time(ev: dict) -> str | None:
     return meet.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def task_view(task: dict, people: dict[str, dict]) -> dict:
+def task_view(task: RawRecord, people: dict[str, MemberRecord]) -> TaskView:
     """Normalize one raw Spond task into the shape the entities render.
 
     Spond has two kinds. An OPEN task offers ``limit`` slots that anyone may
@@ -241,12 +327,14 @@ def task_view(task: dict, people: dict[str, dict]) -> dict:
     }
 
 
-def other_assignee_names(ids: list[str], self_id: str, people: dict[str, dict]) -> list[str]:
+def other_assignee_names(
+    ids: list[str], self_id: str, people: dict[str, MemberRecord]
+) -> list[str]:
     """Display names of everyone signed up for a task except the member itself."""
     return [people[i]["display_name"] for i in ids if i != self_id and i in people]
 
 
-def members_from_events(events: list[dict]) -> list[dict]:
+def members_from_events(events: list[RawRecord]) -> list[MemberRecord]:
     """Discover unique trackable members from a list of raw Spond events.
 
     A person is trackable when they appear in an event's ``behalfOfIds`` — the
@@ -260,17 +348,17 @@ def members_from_events(events: list[dict]) -> list[dict]:
     Spond issues a fresh id per group, and per event for adults, so an id is
     never a stable identity across the whole account.
     """
-    persons: dict[str, dict] = {}
+    persons: dict[str, MemberRecord] = {}
     for ev in events:
         people = people_in_event(ev)
         for mid in ev.get("behalfOfIds") or []:
             person = people.get(mid)
             if person and person["canonical"] not in persons:
-                persons[person["canonical"]] = dict(person)
+                persons[person["canonical"]] = person.copy()
     return sorted(persons.values(), key=lambda m: m["display_name"])
 
 
-def dedup_members_by_first_token(members: list[dict]) -> list[dict]:
+def dedup_members_by_first_token(members: list[MemberRecord]) -> list[MemberRecord]:
     """Collapse members whose canonical shares the same first underscore-token.
 
     Used during v1→v2 migration when the old code stored separate entries for
@@ -278,7 +366,7 @@ def dedup_members_by_first_token(members: list[dict]) -> list[dict]:
     to "bob").  The first occurrence's display_name is kept.
     """
     seen: set[str] = set()
-    result: list[dict] = []
+    result: list[MemberRecord] = []
     for m in members:
         first_token = m["canonical"].split("_")[0]
         if first_token not in seen:
@@ -287,7 +375,7 @@ def dedup_members_by_first_token(members: list[dict]) -> list[dict]:
     return result
 
 
-def normalize_location(raw: object) -> dict:
+def normalize_location(raw: object) -> RawRecord:
     """Keep supported location metadata and only complete, valid GPS pairs."""
     if not isinstance(raw, dict):
         return {}
@@ -323,11 +411,11 @@ def normalize_location(raw: object) -> dict:
 
 
 def process_raw_events(
-    raw_events: list[dict],
+    raw_events: list[RawRecord],
     canonical_names: set[str],
     seen_uids: dict[str, set[str]],
-    events_per_member: dict[str, list[dict]],
-    tasks_per_member: dict[str, dict[str, dict]],
+    events_per_member: dict[str, list[EventRecord]],
+    tasks_per_member: dict[str, dict[str, TaskRecord]],
     account: str | None = None,
     now: datetime | None = None,
 ) -> None:
@@ -349,7 +437,7 @@ def process_raw_events(
     """
     now = now or datetime.now(UTC)
     for ev in raw_events:
-        ev_id = ev.get("id")
+        ev_id = cast(str, ev.get("id"))
         people = people_in_event(ev)
         behalfof_ids = ev.get("behalfOfIds") or []
         our_ids = {mid for mid in behalfof_ids if mid in people}
@@ -440,8 +528,8 @@ def process_raw_events(
             else:
                 status = "unknown"
 
-            my_tasks: list[dict] = []
-            all_tasks_detail: list[dict] = []
+            my_tasks: list[MemberTaskDetail] = []
+            all_tasks_detail: list[AllTaskDetail] = []
             open_tasks_count = 0
 
             for task in tasks:

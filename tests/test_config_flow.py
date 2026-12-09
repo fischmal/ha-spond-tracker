@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -858,3 +859,47 @@ async def test_remove_account_preserves_members_after_partial_discovery(hass, tw
     assert len(entry.data[CONF_ACCOUNTS]) == 2
     assert {member["canonical"] for member in entry.data[CONF_MEMBERS]} == {"alice", "bob"}
     assert registry.async_get(bob.entity_id) is not None
+
+
+@pytest.mark.parametrize("error", [CannotConnect("down"), RuntimeError("private-response")])
+async def test_add_account_recovers_after_connection_error(hass, config_entry, error, caplog):
+    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_POLL_INTERVAL: DEFAULT_POLL_INTERVAL, "action": "add"}
+    )
+    credentials = {CONF_USERNAME: "second@example.com", CONF_PASSWORD: "new"}
+    with patch(
+        "custom_components.spond_tracker.config_flow._validate_and_discover",
+        side_effect=error,
+    ):
+        result = await hass.config_entries.options.async_configure(result["flow_id"], credentials)
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "cannot_connect"}
+    assert len(config_entry.data[CONF_ACCOUNTS]) == 1
+    assert "private-response" not in caplog.text
+
+    # A second account can contain only members that are already tracked.
+    with patch(
+        "custom_components.spond_tracker.config_flow._validate_and_discover",
+        return_value=MOCK_MEMBERS,
+    ):
+        result = await hass.config_entries.options.async_configure(result["flow_id"], credentials)
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert len(config_entry.data[CONF_ACCOUNTS]) == 2
+    assert config_entry.data[CONF_MEMBERS] == MOCK_MEMBERS
+
+
+async def test_deselect_member_removes_device_registration(hass, config_entry):
+    registry = dr.async_get(hass)
+    device = registry.async_get_or_create(
+        config_entry_id=config_entry.entry_id,
+        identifiers={(DOMAIN, f"{config_entry.entry_id}_bob")},
+        name="Spond - Bob",
+    )
+    result = await _open_manage_members(hass, config_entry, MOCK_MEMBERS)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_MEMBERS: ["alice"]}
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    remaining = registry.async_get(device.id)
+    assert remaining is None or config_entry.entry_id not in remaining.config_entries

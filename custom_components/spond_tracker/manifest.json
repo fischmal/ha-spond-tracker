@@ -5,7 +5,7 @@
     "productivity_information.calendars_todos"
   ],
   "codeowners": [
-    "@agjendem"
+    "@fischmal"
   ],
   "config_flow": true,
   "connectivity": [
