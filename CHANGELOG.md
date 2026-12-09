@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.0](https://github.com/fischmal/ha-spond-tracker/compare/v0.13.2...v0.14.0)
+
+### Fixed
+- Retain the last complete snapshot when an account or event request fails, returns malformed data, or reaches the fetch limit.
+- Detect the first new event after an empty calendar; ignore invalid GPS coordinate pairs.
+- Recognize authentication failures explicitly and avoid exposing raw API response bodies in poll/task errors.
+
+### Privacy and quality
+- Diagnostics report aggregate counts instead of account and member details.
+- Include the unreleased 0.13.3 quality foundation: HACS/Hassfest validation, coverage reporting, valid manifest and separate runtime calendar translations.
+- Add regression tests for error handling, recovery, diagnostics, location data and the Home Assistant lifecycle.
+
+### Compatibility
+- Existing entity IDs, Spond UIDs and live export attribute names remain unchanged. No reconfiguration intended.
+- Incomplete polls now mark the integration unavailable until a complete poll succeeds. Check freshness before exporting.
+
+## 0.13.3 (included in 0.14.0)
+
+- Add a voluntary 54-rule quality review and CI coverage reporting, HACS and Hassfest checks.
+- Correct manifest metadata and translation schema; remove the unverified Gold declaration.
+
+## [0.13.2](https://github.com/fischmal/ha-spond-tracker/compare/v0.13.1...v0.13.2)
+
+- Exclude large event attributes from Recorder history while preserving live values and numeric states.
+
+## [0.13.1](https://github.com/fischmal/ha-spond-tracker/releases/tag/v0.13.1)
+
+- Expose all fetched events and original location metadata for external calendar synchronisation.
+
 ## [0.13.0](https://github.com/agjendem/ha-spond-tracker/compare/v0.12.2...v0.13.0) (2026-10-21)
 
 

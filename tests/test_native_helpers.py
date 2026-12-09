@@ -9,6 +9,8 @@ import importlib.util
 from datetime import UTC, datetime, time
 from pathlib import Path
 
+import pytest
+
 # ── load native module ────────────────────────────────────────────────────────
 _NATIVE_DIR = Path(__file__).parent.parent / "custom_components" / "spond_tracker"
 _spec = importlib.util.spec_from_file_location(
@@ -1103,3 +1105,33 @@ def test_calendar_export_coordinate_and_address_changes():
         {**before, "location_raw": {"latitude": 51.0, "longitude": 12.1}}
     )
     assert event_fingerprint(before) != event_fingerprint({**before, "location_raw": {}})
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "invalid",
+        {"latitude": 51.0},
+        {"latitude": 91.0, "longitude": 12.0},
+        {"latitude": 51.0, "longitude": 181.0},
+        {"latitude": True, "longitude": 12.0},
+        {"latitude": "51.0", "longitude": 12.0},
+        {"latitude": float("nan"), "longitude": 12.0},
+        {"latitude": 51.0, "longitude": float("inf")},
+    ],
+)
+def test_calendar_export_invalid_location_is_safe(raw):
+    cn, su, epm, tpm = _fresh_state("alice")
+    ev = _make_event("e1", "m1", "Alice")
+    ev["location"] = raw
+    process_raw_events([ev], cn, su, epm, tpm)
+    assert "latitude" not in epm["alice"][0]["location_raw"]
+    assert "longitude" not in epm["alice"][0]["location_raw"]
+
+
+def test_calendar_export_zero_coordinates_are_valid():
+    cn, su, epm, tpm = _fresh_state("alice")
+    ev = _make_event("e1", "m1", "Alice")
+    ev["location"] = {"latitude": 0, "longitude": 0}
+    process_raw_events([ev], cn, su, epm, tpm)
+    assert epm["alice"][0]["location_raw"] == {"latitude": 0, "longitude": 0}

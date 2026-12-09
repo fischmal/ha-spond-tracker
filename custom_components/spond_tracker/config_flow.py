@@ -14,6 +14,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
 from spond import spond as spond_lib
 
+from .api_errors import is_auth_error
 from .const import (
     CONF_ACCOUNTS,
     CONF_EVENT_WINDOW_DAYS,
@@ -64,14 +65,17 @@ async def _validate_and_discover(username: str, password: str) -> list[dict]:
             max_events=50,
         )
     except Exception as exc:
-        err = str(exc).lower()
-        if any(code in err for code in ("401", "403", "unauthorized", "forbidden", "invalid")):
-            raise InvalidAuth(str(exc)) from exc
-        raise CannotConnect(str(exc)) from exc
+        if is_auth_error(exc):
+            raise InvalidAuth("Spond authentication failed") from None
+        raise CannotConnect("Spond discovery failed") from None
     finally:
         with contextlib.suppress(Exception):
             await s.clientsession.close()
 
+    if not isinstance(events, list) or not all(
+        isinstance(event, dict) and event.get("id") for event in events
+    ):
+        raise CannotConnect("Invalid Spond event response structure")
     return members_from_events(events)
 
 
