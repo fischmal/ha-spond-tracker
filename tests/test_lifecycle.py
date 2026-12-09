@@ -1,5 +1,6 @@
 """Exercise the actual HA setup, update action and reload paths."""
 
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -69,6 +70,24 @@ async def test_setup_manual_refresh_reload_and_unload(hass):
                 blocking=True,
             )
             assert snooze.await_args.args[:2] == ("alice", "test-task")
+            snooze.reset_mock()
+            deadline = (datetime.now(UTC) + timedelta(days=1)).replace(microsecond=0)
+            await hass.services.async_call(
+                DOMAIN,
+                "snooze_task",
+                {"entity_id": entity_id, "task": "test-task", "until": deadline.isoformat()},
+                blocking=True,
+            )
+            snooze.assert_awaited_once_with("alice", "test-task", deadline)
+        malformed = registry.async_get_or_create("sensor", DOMAIN, "malformed", config_entry=entry)
+        with pytest.raises(ServiceValidationError, match="Cannot tell which member"):
+            await hass.services.async_call(
+                DOMAIN,
+                "respond_to_task",
+                {"entity_id": malformed.entity_id, "task": "test-task", "response": "accept"},
+                blocking=True,
+            )
+        registry.async_remove(malformed.entity_id)
         with pytest.raises(ServiceValidationError):
             await hass.services.async_call(
                 DOMAIN,
@@ -83,6 +102,13 @@ async def test_setup_manual_refresh_reload_and_unload(hass):
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
         assert entry.state is ConfigEntryState.NOT_LOADED
+        with pytest.raises(ServiceValidationError, match="not loaded"):
+            await hass.services.async_call(
+                DOMAIN,
+                "respond_to_task",
+                {"entity_id": entity_id, "task": "test-task", "response": "accept"},
+                blocking=True,
+            )
 
 
 async def test_migration_from_v1_is_idempotent(hass):
