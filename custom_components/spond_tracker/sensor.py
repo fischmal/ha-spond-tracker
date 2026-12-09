@@ -142,6 +142,8 @@ class SpondTasksSensor(CoordinatorEntity[SpondDataUpdateCoordinator], SensorEnti
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_has_entity_name = True
     _attr_native_unit_of_measurement = "tasks"
+    # Task details may also be large and contain personal information.
+    _unrecorded_attributes = frozenset({"tasks"})
 
     def __init__(self, coordinator: SpondDataUpdateCoordinator, member_cfg: dict) -> None:
         super().__init__(coordinator)

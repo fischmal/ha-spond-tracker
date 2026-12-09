@@ -4,10 +4,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.spond_tracker import async_migrate_entry
 from custom_components.spond_tracker.const import DOMAIN
 
 
@@ -51,6 +53,29 @@ async def test_setup_manual_refresh_reload_and_unload(hass):
                 "homeassistant", "update_entity", {"entity_id": entity_id}, blocking=True
             )
             refresh.assert_awaited_once()
+        with patch.object(coordinator, "async_respond_to_task", new=AsyncMock()) as respond:
+            await hass.services.async_call(
+                DOMAIN,
+                "respond_to_task",
+                {"entity_id": entity_id, "task": "test-task", "response": "accept"},
+                blocking=True,
+            )
+            respond.assert_awaited_once_with("alice", "test-task", True)
+        with patch.object(coordinator, "async_snooze_task", new=AsyncMock()) as snooze:
+            await hass.services.async_call(
+                DOMAIN,
+                "snooze_task",
+                {"entity_id": entity_id, "task": "test-task", "duration": "01:00:00"},
+                blocking=True,
+            )
+            assert snooze.await_args.args[:2] == ("alice", "test-task")
+        with pytest.raises(ServiceValidationError):
+            await hass.services.async_call(
+                DOMAIN,
+                "respond_to_task",
+                {"entity_id": "sensor.not_spond", "task": "test-task", "response": "accept"},
+                blocking=True,
+            )
         assert await hass.config_entries.async_reload(entry.entry_id)
         await hass.async_block_till_done()
         assert registry.async_get_entity_id("sensor", DOMAIN, unique_id) == entity_id
@@ -58,3 +83,26 @@ async def test_setup_manual_refresh_reload_and_unload(hass):
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
         assert entry.state is ConfigEntryState.NOT_LOADED
+
+
+async def test_migration_from_v1_is_idempotent(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=1,
+        data={
+            "username": "user@example.com",
+            "password": "secret",
+            "members": [
+                {"canonical": "alice", "display_name": "Alice Smith"},
+                {"canonical": "alice_group", "display_name": "Alice Other"},
+            ],
+        },
+    )
+    entry.add_to_hass(hass)
+    assert await async_migrate_entry(hass, entry)
+    assert entry.version == 2
+    assert entry.data["accounts"] == [{"username": "user@example.com", "password": "secret"}]
+    assert entry.data["members"] == [{"canonical": "alice", "display_name": "Alice Smith"}]
+    snapshot = dict(entry.data)
+    assert await async_migrate_entry(hass, entry)
+    assert entry.data == snapshot

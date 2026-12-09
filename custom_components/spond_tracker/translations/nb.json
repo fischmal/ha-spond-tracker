@@ -35,7 +35,8 @@
     },
     "error": {
       "invalid_auth": "Ugyldig e-post/telefonnummer eller passord.",
-      "cannot_connect": "Kunne ikke koble til Spond. Sjekk internettforbindelsen og prøv igjen."
+      "cannot_connect": "Kunne ikke koble til Spond. Sjekk internettforbindelsen og prøv igjen.",
+      "unknown_account": "Velg en Spond-konto som allerede er konfigurert."
     },
     "abort": {
       "already_configured": "Denne Spond-kontoen er allerede konfigurert.",

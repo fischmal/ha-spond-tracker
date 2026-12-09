@@ -105,3 +105,17 @@ These fixes require a new CI run and an installed integration smoke test before 
 - Q06: avoid duplicate account warnings while unavailable and retain recovery messages.
 - Baseline coverage: 905/1080 statements (83.8%) from the 0.13.3 CI report. New coverage must be measured after CI; no claim of Silver or Gold compliance.
 - Remaining: full Recorder integration test, additional lifecycle/migration and Config Flow coverage, cross-account conflicting RSVP policy, shared HTTP-session support, strict typing and end-to-end live installation checks.
+
+## 0.14.0 verified baseline
+
+- 364 passing tests; five CI checks passed on the release PR; statement coverage 970/1101 (88.1%).
+- Installed on HA 2026.12.0: existing event sensor ID, 17 fetched events, 16 GPS pairs, no unknown statuses, successful manual refresh and aggregate-only diagnostic data confirmed. Downstream export and prolonged failure/Recorder monitoring were not independently verified.
+
+## 0.15.0 — first development block (verification pending)
+
+- German UI and runtime calendar translations, language fallback, complete key and placeholder checks.
+- Account identity validation before credential updates; preserve members after partial discovery during account removal. Reduce personal information in configuration-flow logs.
+- Exclude task details from Recorder history while preserving live attributes. Add real in-memory Recorder history test for both sensors and payloads above 16 KiB, alongside existing unit-level tests.
+- Expand configuration flow, SDK response, migration and HA service-routing tests. Sync source strings with shipped English translations.
+- Release notes and user documentation updated. CI must validate this evidence; do not claim a new coverage percentage before a measured run.
+- Still open: conservative conflict resolution for contradictory RSVP values across accounts, full typing strategy, dependency/security audit, coverage gaps, full Quality Scale reassessment and independent review. Finish these before deciding the final release scope.

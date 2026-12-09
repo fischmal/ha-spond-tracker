@@ -1,6 +1,6 @@
 """Tests for the Spond Tracker config flow and options flow."""
 
-from unittest.mock import patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant import config_entries
@@ -8,7 +8,11 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.spond_tracker.config_flow import CannotConnect, InvalidAuth
+from custom_components.spond_tracker.config_flow import (
+    CannotConnect,
+    InvalidAuth,
+    _validate_and_discover,
+)
 from custom_components.spond_tracker.const import (
     CONF_ACCOUNTS,
     CONF_EVENT_WINDOW_DAYS,
@@ -741,3 +745,116 @@ async def test_reconfigure_success_updates_password(hass, config_entry, mock_set
     assert result2["reason"] == "reconfigure_successful"
     updated = hass.config_entries.async_get_entry(config_entry.entry_id)
     assert updated.data[CONF_ACCOUNTS][0][CONF_PASSWORD] == "brandnew"
+
+
+@pytest.mark.parametrize("source", ["reauth", "reconfigure"])
+async def test_credentials_for_unknown_account_are_not_accepted(hass, config_entry, source):
+    original = config_entry.data[CONF_ACCOUNTS]
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": source, "entry_id": config_entry.entry_id},
+        data=config_entry.data if source == "reauth" else None,
+    )
+    with patch(
+        "custom_components.spond_tracker.config_flow._validate_and_discover",
+        return_value=MOCK_MEMBERS,
+    ) as validate:
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_USERNAME: "unknown@example.com", CONF_PASSWORD: "new"}
+        )
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "unknown_account"}
+    validate.assert_not_called()
+    assert config_entry.data[CONF_ACCOUNTS] == original
+
+
+@pytest.mark.parametrize("source", ["reauth", "reconfigure"])
+@pytest.mark.parametrize("error", [CannotConnect("down"), RuntimeError("secret-body")])
+async def test_credential_update_connection_error_is_safe(
+    hass, config_entry, source, error, caplog
+):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": source, "entry_id": config_entry.entry_id},
+        data=config_entry.data if source == "reauth" else None,
+    )
+    with patch(
+        "custom_components.spond_tracker.config_flow._validate_and_discover",
+        side_effect=error,
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_USERNAME: "user@example.com", CONF_PASSWORD: "new"}
+        )
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "cannot_connect"}
+    assert config_entry.data[CONF_ACCOUNTS][0][CONF_PASSWORD] == "secret"
+    assert "secret-body" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("response", "error", "expected"),
+    [
+        ([], None, None),
+        (None, None, CannotConnect),
+        ({"error": "invalid"}, None, CannotConnect),
+        ([{}], None, CannotConnect),
+        (None, ValueError("Request failed with status 401: sensitive"), InvalidAuth),
+        (None, ValueError("invalid event data"), CannotConnect),
+    ],
+)
+async def test_discovery_validates_response_and_closes_session(response, error, expected):
+    client = MagicMock()
+    client.get_events = AsyncMock(return_value=response, side_effect=error)
+    client.clientsession.close = AsyncMock()
+    with patch(
+        "custom_components.spond_tracker.config_flow.spond_lib.Spond",
+        return_value=client,
+    ):
+        if expected is None:
+            assert await _validate_and_discover("user@example.com", "secret") == []
+        else:
+            with pytest.raises(expected):
+                await _validate_and_discover("user@example.com", "secret")
+    client.clientsession.close.assert_awaited_once()
+
+
+async def test_remove_account_preserves_members_after_partial_discovery(hass, two_account_entry):
+    entry = two_account_entry
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **entry.data,
+            CONF_ACCOUNTS: [
+                *entry.data[CONF_ACCOUNTS],
+                {CONF_USERNAME: "c@example.com", CONF_PASSWORD: "pc"},
+            ],
+        },
+    )
+    registry = er.async_get(hass)
+    bob = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{entry.entry_id}_bob_events",
+        config_entry=entry,
+    )
+
+    async def discover(username, password):
+        if username == "c@example.com":
+            raise CannotConnect("down")
+        return [{"canonical": "alice", "display_name": "Alice"}]
+
+    with patch(
+        "custom_components.spond_tracker.config_flow._validate_and_discover",
+        side_effect=discover,
+    ):
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {CONF_POLL_INTERVAL: DEFAULT_POLL_INTERVAL, "action": "remove"}
+        )
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {"account": "a@example.com"}
+        )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert len(entry.data[CONF_ACCOUNTS]) == 2
+    assert {member["canonical"] for member in entry.data[CONF_MEMBERS]} == {"alice", "bob"}
+    assert registry.async_get(bob.entity_id) is not None

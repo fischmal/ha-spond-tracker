@@ -425,3 +425,15 @@ def test_calendar_export_large_attributes_are_live_but_not_recorded():
     assert attrs["last_updated"]
     assert attrs["all_events_count"] == 1
     assert sensor.native_value == 1
+
+
+def test_task_details_remain_live_but_excluded_from_history():
+    task = _active_task()
+    task["co_assignees"] = ["Example member"]
+    sensor = SpondTasksSensor(_make_coordinator(tasks=[task]), MEMBER)
+    attrs = sensor.extra_state_attributes
+    assert attrs["tasks"][0]["co_assignees"] == ["Example member"]
+    assert attrs["snoozed_count"] == 0
+    assert sensor.native_value == 1
+    assert "tasks" in SpondTasksSensor._unrecorded_attributes
+    assert "snoozed_count" not in SpondTasksSensor._unrecorded_attributes
