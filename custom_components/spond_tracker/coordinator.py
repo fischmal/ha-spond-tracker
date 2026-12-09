@@ -97,8 +97,10 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         self._auth_failures: dict[str, int] = hass.data.setdefault(
             f"{DOMAIN}_auth_failures", {}
         ).setdefault(entry.entry_id, {})
-        self._snooze_store: Store = Store(hass, SNOOZE_STORAGE_VERSION, SNOOZE_STORAGE_KEY)
-        # task_uid_key -> ISO timestamp until which the task is hushed
+        self._snooze_store: Store = Store(
+            hass, SNOOZE_STORAGE_VERSION, f"{SNOOZE_STORAGE_KEY}.{entry.entry_id}"
+        )
+        # canonical|task_uid_key -> ISO timestamp until which the task is hushed
         self.snoozed: dict[str, str] = {}
 
     @property
@@ -271,7 +273,7 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
                 async_create_issue(
                     self.hass,
                     DOMAIN,
-                    "cannot_connect",
+                    f"cannot_connect_{self.entry.entry_id}",
                     is_fixable=False,
                     severity=IssueSeverity.WARNING,
                     translation_key="cannot_connect",
@@ -292,7 +294,7 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
             async_delete_issue(self.hass, DOMAIN, collision_issue)
 
         self._consecutive_failures = 0
-        async_delete_issue(self.hass, DOMAIN, "cannot_connect")
+        async_delete_issue(self.hass, DOMAIN, f"cannot_connect_{self.entry.entry_id}")
         if not self.last_update_success:
             _LOGGER.info("Spond Tracker: integration is now available again")
 
@@ -406,7 +408,14 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
     async def async_load_snoozes(self) -> None:
         """Restore snoozes from disk. Call before the first refresh."""
         stored = await self._snooze_store.async_load()
-        self.snoozed = dict(stored) if isinstance(stored, dict) else {}
+        if stored is None:
+            # Keep the legacy store intact so every existing entry can migrate.
+            legacy = Store(self.hass, SNOOZE_STORAGE_VERSION, SNOOZE_STORAGE_KEY)
+            stored = await legacy.async_load()
+            self.snoozed = dict(stored) if isinstance(stored, dict) else {}
+            await self._snooze_store.async_save(self.snoozed)
+        else:
+            self.snoozed = dict(stored) if isinstance(stored, dict) else {}
 
     def _apply_snoozes(self, tasks_data: dict[str, list[dict]]) -> None:
         """Stamp `snoozed_until` on tasks and forget snoozes that have run out.
@@ -415,16 +424,18 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         dropped so the store cannot grow without bound.
         """
         now = dt_util.utcnow()
-        live_uids = {t["task_uid_key"] for tasks in tasks_data.values() for t in tasks}
         kept: dict[str, str] = {}
-        for uid, until in self.snoozed.items():
-            parsed = dt_util.parse_datetime(until)
-            if uid in live_uids and parsed and parsed > now:
-                kept[uid] = until
-
-        for tasks in tasks_data.values():
+        for canonical, tasks in tasks_data.items():
             for task in tasks:
-                task["snoozed_until"] = kept.get(task["task_uid_key"])
+                uid = task["task_uid_key"]
+                key = f"{canonical}|{uid}"
+                # Legacy snoozes applied to all members sharing a task. Copy
+                # that behavior once, then keep each member independent.
+                until = self.snoozed.get(key, self.snoozed.get(uid))
+                parsed = dt_util.parse_datetime(until) if isinstance(until, str) else None
+                if parsed and parsed.tzinfo is not None and parsed > now:
+                    kept[key] = until
+                task["snoozed_until"] = kept.get(key)
 
         if kept != self.snoozed:
             self.snoozed = kept
@@ -433,10 +444,11 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
     async def async_snooze_task(self, canonical: str, task_uid: str, until: datetime) -> None:
         """Hush one task until `until`; a time in the past clears the snooze."""
         self._find_task(canonical, task_uid)  # raises if unknown
+        key = f"{canonical}|{task_uid}"
         if until <= dt_util.utcnow():
-            self.snoozed.pop(task_uid, None)
+            self.snoozed.pop(key, None)
         else:
-            self.snoozed[task_uid] = until.isoformat()
+            self.snoozed[key] = until.isoformat()
         await self._snooze_store.async_save(self.snoozed)
         await self.async_request_refresh()
 
@@ -501,6 +513,7 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
             "accepted" if accepted else "declined",
         )
         # Answering settles the question, so any snooze on it is moot.
-        if self.snoozed.pop(task_uid, None) is not None:
+        key = f"{canonical}|{task_uid}"
+        if self.snoozed.pop(key, None) is not None:
             await self._snooze_store.async_save(self.snoozed)
         await self.async_request_refresh()
