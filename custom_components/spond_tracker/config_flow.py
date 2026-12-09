@@ -105,6 +105,16 @@ def _remove_member_registry_entries(
             _LOGGER.debug("Removed device for member %s (no longer tracked)", canonical)
 
 
+def _account_configured(hass: HomeAssistant, username: str) -> bool:
+    """Check primary and secondary accounts across all entries."""
+    normalized = username.strip().casefold()
+    return any(
+        normalized == account[CONF_USERNAME].strip().casefold()
+        for entry in hass.config_entries.async_entries(DOMAIN)
+        for account in entry.data.get(CONF_ACCOUNTS, [])
+    )
+
+
 class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle the initial setup config flow."""
 
@@ -118,6 +128,8 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> dict:
         errors: dict[str, str] = {}
         if user_input is not None:
+            if _account_configured(self.hass, user_input[CONF_USERNAME]):
+                return self.async_abort(reason="already_configured")
             try:
                 self._discovered_members = await _validate_and_discover(
                     user_input[CONF_USERNAME],
@@ -133,7 +145,7 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
             else:
                 self._username = user_input[CONF_USERNAME]
                 self._password = user_input[CONF_PASSWORD]
-                await self.async_set_unique_id(self._username.lower())
+                await self.async_set_unique_id(self._username.strip().casefold())
                 self._abort_if_unique_id_configured()
                 return await self.async_step_members()
 
@@ -377,9 +389,15 @@ class SpondTrackerOptionsFlow(OptionsFlow):
             new_password = user_input[CONF_PASSWORD]
 
             existing_accounts = self.config_entry.data.get(CONF_ACCOUNTS, [])
-            if any(a[CONF_USERNAME] == new_username for a in existing_accounts):
+            if any(
+                a[CONF_USERNAME].strip().casefold() == new_username.strip().casefold()
+                for a in existing_accounts
+            ):
                 # Account already present — just save options and reload
                 return self.async_create_entry(title="", data=self._pending_options)
+
+            if _account_configured(self.hass, new_username):
+                return self.async_abort(reason="already_configured")
 
             try:
                 new_members = await _validate_and_discover(new_username, new_password)
@@ -536,41 +554,16 @@ class SpondTrackerOptionsFlow(OptionsFlow):
             to_remove = user_input["account"]
             remaining = [a for a in accounts if a[CONF_USERNAME] != to_remove]
 
-            current_members = list(self.config_entry.data.get(CONF_MEMBERS, []))
-            remaining_canonicals: set[str] = set()
-            all_fetch_ok = bool(remaining)
-            for acc in remaining:
-                try:
-                    fetched = await _validate_and_discover(acc[CONF_USERNAME], acc[CONF_PASSWORD])
-                    remaining_canonicals.update(m["canonical"] for m in fetched)
-                except Exception:
-                    all_fetch_ok = False
-                    _LOGGER.warning(
-                        "Could not fetch members during account removal; keeping existing members"
-                    )
+            if not remaining or len(remaining) == len(accounts):
+                return self.async_abort(reason="cannot_connect")
 
-            if all_fetch_ok:
-                kept = [m for m in current_members if m["canonical"] in remaining_canonicals]
-                removed_names = [
-                    m["canonical"]
-                    for m in current_members
-                    if m["canonical"] not in remaining_canonicals
-                ]
-            else:
-                kept = current_members
-                removed_names = []
-
+            # Discovery is bounded and absence cannot prove membership ended.
+            # Member removal is an explicit action in Manage tracked members.
             self.hass.config_entries.async_update_entry(
                 self.config_entry,
-                data={**self.config_entry.data, CONF_ACCOUNTS: remaining, CONF_MEMBERS: kept},
+                data={**self.config_entry.data, CONF_ACCOUNTS: remaining},
             )
-
-            _remove_member_registry_entries(self.hass, self.config_entry, removed_names)
-
-            _LOGGER.info(
-                "Removed Spond account; removed members: %d",
-                len(removed_names),
-            )
+            _LOGGER.info("Removed Spond account; tracked members retained")
             return self.async_create_entry(title="", data=self._pending_options)
 
         account_options = {a[CONF_USERNAME]: a[CONF_USERNAME] for a in accounts}
