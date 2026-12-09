@@ -1,0 +1,44 @@
+# Independent review and v0.16.0 roadmap
+
+## Review gate for v0.15.0
+
+After the finalization PR has passed all CI checks and been merged, review the exact main commit before publishing the v0.15.0 release. Use the complete source, tests, manifest, CI workflows, changelog, quality matrix and pinned Spond SDK version. Provide only synthetic test data; do not share real account credentials, member names, calendars, diagnostics containing system details or private HA configuration. The PR #7 baseline is 432 tests, 97.48% total statement coverage and six successful CI jobs. Re-measure after finalization. No official HA quality tier is claimed.
+
+### Independent review brief (Claude or another independent reviewer)
+
+Review this custom Home Assistant integration as a senior Python/HA maintainer. Do not edit the repository or implement fixes in the first pass. Read the actual source and tests, compare against the official HA contributor guidance and the pinned Spond client, and challenge the architecture rather than trusting prior audit statements.
+
+Prioritize:
+1. Snapshot completeness, event identity (including first-name collisions), multiple accounts, overlapping fetch windows, inconsistent RSVP/cancellation records, stale timestamps, changes in API shape, false removals and recovery.
+2. HA lifecycle, coordinator concurrency, manual refresh/debounce, authentication and repair issues, config flow, reconfiguration, member removal, session ownership, asynchronous execution, shutdown and delayed storage writes.
+3. Privacy and security: credentials, logs, diagnostics, task actions, dependency risks and data retained by Recorder. Review the actual live state and database exclusions.
+4. Type boundaries and contracts: typed normalized records vs unvalidated SDK JSON, scoped strict mypy, missing SDK typing, error paths, stable entity IDs, Spond UIDs, export attribute names and status values.
+5. Tests: meaningful assertions and recovery, per-module and config-flow coverage, concurrency and real HA fixture fidelity. Do not equate aggregate line coverage with correctness.
+6. UX: options discoverability, error messages, localization, accessible status presentation, useful diagnostic entities, refresh action, mobile dashboards. Keep native HA conventions and no mandatory frontend dependency.
+7. Reassess the 54-rule evidence inventory without claiming Core certification for a custom integration.
+
+For each finding provide ID, severity (critical/high/medium/low), confidence, file and line, evidence, reproducible scenario, user impact, proposed fix, regression test, compatibility/migration risks, and target release (0.15.0 blocker or 0.16.0 improvement). Distinguish observed defects from hypotheses and optional improvements. Provide a short executive summary, a prioritized backlog and suggested acceptance criteria. Report any areas that could not be verified. No upstream PRs, no automatic changes, no release publication. Preserve public interfaces and do not infer cancellation from missing data.
+
+## v0.16.0 — UX & Observability
+
+Candidate scope, to refine after independent review and screenshots from an actual HA installation:
+
+| ID | Improvement | Acceptance criterion |
+| --- | --- | --- |
+| UX01 | Native refresh button | Request coordinator refresh, no duplicate parallel requests; accessible localized label/icon; no new API polling interval. |
+| UX02 | Last successful poll timestamp and data availability | Optional diagnostic entity or entities with correct HA device class/category and stable IDs; failed attempts never advance the successful timestamp. |
+| UX03 | More actionable repair messages | Distinguish connectivity, invalid credentials, fetch-limit and conflicting responses where safe; never expose account or family details. |
+| UX04 | Clearer configuration/options | Separate account/member management from polling settings using native HA flows; explain horizons, limits, defaults and zero-member setup; preserve existing options. |
+| UX05 | Calendar and mobile dashboard examples | Compact, optional native HA examples for next event, meetup, RSVP and GPS navigation; avoid relying on color/emoji alone. No mandatory custom Lovelace card. |
+| UX06 | Localized action failures and accessibility | German/English/Norwegian user-facing errors and consistent descriptions; parity tests. |
+| UX07 | HACS discoverability | Review inherited country restriction, description, screenshots and metadata; confirm supported country scope rather than remove restriction blindly. |
+| UX08 | Review findings | Prioritize independent review issues by actual impact; document intentional trade-offs and compatibility. |
+
+Existing entities, state units, event UIDs, export keys and technical statuses remain compatible. Optional diagnostic entities must not bloat Recorder or expose personal data. Screenshots/examples must use fictional data. No requirement to redesign the native Home Assistant calendar or the user's existing mobile dashboard. External Google Sheets/Apps Script integration is separate; changes only if required and explicitly reviewed.
+
+## Release sequence
+
+1. Finalization CI green, merge, freeze reviewed commit.
+2. Independent review, triage findings. Fix confirmed critical/high release blockers and retest.
+3. Publish v0.15.0 with concise HACS release notes; install and verify existing entities, export, Recorder, manual refresh, and downstream calendar behavior.
+4. Develop and validate v0.16.0 UX/observability and remaining non-blocking review improvements.
