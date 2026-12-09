@@ -38,8 +38,9 @@ member by first name.
 - **HA event bus** — fires `spond_event_added`, `spond_event_removed`,
   `spond_event_changed`, `spond_event_cancelled`, and `spond_task_assigned`
   between polls. Use these to drive notifications and automations.
-- **Localization** — calendar text and sensor names in English (default) or
-  Norwegian Bokmål (`nb`). Follows your HA language setting automatically.
+- **Localization** — Home Assistant UI and calendar text in English (default),
+  German (`de`) and Norwegian Bokmål (`nb`). Follows your HA language setting
+  automatically. Technical status values and export keys are not translated.
 
 ## Installation
 
@@ -87,7 +88,8 @@ After setup, go to **Options** to:
 - **Days ahead to look for unsent invitations** — default 14, never more than
   the window above.
 - Add a second (or third) Spond account.
-- Remove an account.
+- Remove an account. If rediscovery of any remaining account fails, existing
+  members are kept; review the member selection after connectivity is restored.
 
 ### Polling less overnight
 
@@ -488,7 +490,8 @@ additions, removals, or changes since the previous poll.
 
 The event sensor keeps `today_events`, `upcoming_events`, `all_events`,
 `next_event` and `last_updated` available in its live state, but excludes them
-from Recorder history to avoid large database entries. Numeric states and
+from Recorder history to avoid large database entries. The tasks sensor also
+excludes its detailed `tasks` attribute from history. Numeric states and
 count attributes remain recordable. No configuration change is needed.
 
 If you do not need any history for Spond sensors (including the task sensor),
