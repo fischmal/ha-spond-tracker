@@ -24,7 +24,9 @@ def test_sdk_error_classification(error, expected):
     assert is_auth_error(error) is expected
 
 
-@pytest.mark.parametrize(("status", "expected"), [(401, True), (403, True), (429, False), (503, False)])
+@pytest.mark.parametrize(
+    ("status", "expected"), [(401, True), (403, True), (429, False), (503, False)]
+)
 def test_http_status_classification(status, expected):
     error = ClientResponseError(MagicMock(), (), status=status)
     assert is_auth_error(error) is expected
