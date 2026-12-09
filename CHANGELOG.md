@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - German translations for configuration, actions, sensor names, repair messages and calendar descriptions.
 - Additional regression tests for translations, account management, setup and migration, action dispatch and Recorder history.
 - CI audit of runtime Python requirements and their resolved dependencies.
+- Enforce a 95% statement coverage floor and introduce strict type checks for localization and constants.
 
 ### Fixed
 - Reject credential updates for accounts that are not configured.
