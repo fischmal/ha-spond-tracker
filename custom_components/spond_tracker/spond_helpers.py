@@ -418,6 +418,8 @@ def process_raw_events(
     tasks_per_member: dict[str, dict[str, TaskRecord]],
     account: str | None = None,
     now: datetime | None = None,
+    response_ids: dict[tuple[str, str], dict[str, str]] | None = None,
+    collisions: set[tuple[str, str]] | None = None,
 ) -> None:
     """Process one account's raw Spond events into the shared per-member dicts.
 
@@ -436,6 +438,10 @@ def process_raw_events(
     tests can pin it.
     """
     now = now or datetime.now(UTC)
+    if response_ids is None:
+        response_ids = {}
+    if collisions is None:
+        collisions = set()
     for ev in raw_events:
         ev_id = cast(str, ev.get("id"))
         people = people_in_event(ev)
@@ -580,6 +586,12 @@ def process_raw_events(
             ):
                 continue
 
+            key = (canonical, ev_id)
+            member_responses = response_ids.setdefault(key, {})
+            if mem_id in member_responses:
+                _check_duplicate_status(member_responses[mem_id], status)
+            member_responses[mem_id] = status
+
             if ev_id in seen_uids[canonical]:
                 existing = next(
                     (
@@ -590,7 +602,15 @@ def process_raw_events(
                     None,
                 )
                 if existing is not None:
-                    _check_duplicate_status(existing["status"], status)
+                    if len(member_responses) > 1:
+                        # Different people share the legacy canonical key. Never
+                        # publish an arbitrary destructive RSVP or task assignment.
+                        collisions.add(key)
+                        if len(set(member_responses.values())) > 1:
+                            existing["status"] = "unknown"
+                        existing["my_tasks"] = []
+                    else:
+                        _check_duplicate_status(existing["status"], status)
                     continue
             seen_uids[canonical].add(ev_id)
 
@@ -613,6 +633,14 @@ def process_raw_events(
                     "open_tasks_count": open_tasks_count,
                 }
             )
+
+    # Suppress ambiguous actionable assignments, including those seen again in
+    # a later fetch window. Keep the public event UID and non-personal metadata.
+    for canonical, ev_id in collisions:
+        member_tasks = tasks_per_member.get(canonical, {})
+        for task_key in list(member_tasks):
+            if member_tasks[task_key]["event_uid"] == ev_id:
+                del member_tasks[task_key]
 
 
 def parse_clock(value: object, fallback: str) -> time:
