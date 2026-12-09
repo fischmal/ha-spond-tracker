@@ -89,8 +89,22 @@ jobs:
           cache: pip
       - name: Install dev dependencies
         run: pip install -r requirements-dev.txt
-      - name: pytest
-        run: pytest --cov=custom_components.spond_tracker --cov-report=term-missing
+      - name: pytest (minimum 95% statement coverage)
+        run: pytest --cov=custom_components.spond_tracker --cov-report=term-missing --cov-fail-under=95
+
+  typing:
+    name: Strict typing (core helpers)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7.0.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install dev dependencies
+        run: pip install -r requirements-dev.txt
+      - name: mypy
+        run: mypy
 
   hassfest:
     name: Hassfest
