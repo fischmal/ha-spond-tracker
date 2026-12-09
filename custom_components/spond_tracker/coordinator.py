@@ -43,6 +43,8 @@ from .const import (
     SNOOZE_STORAGE_VERSION,
 )
 from .spond_helpers import (
+    EventRecord,
+    TaskRecord,
     event_fingerprint,
     next_poll_minutes,
     parse_clock,
@@ -64,9 +66,9 @@ MAX_EVENTS = 400
 class CoordinatorData:
     """Data returned by a single Spond poll."""
 
-    events: dict[str, list[dict]] = field(default_factory=dict)
+    events: dict[str, list[EventRecord]] = field(default_factory=dict)
     # canonical -> list of event dicts, sorted by start, all statuses included
-    tasks: dict[str, list[dict]] = field(default_factory=dict)
+    tasks: dict[str, list[TaskRecord]] = field(default_factory=dict)
     # canonical -> list of task dicts, sorted by start
     polled_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
@@ -134,8 +136,12 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         tracked_members: list[dict] = self.entry.data.get(CONF_MEMBERS, [])
         canonical_names = {m["canonical"] for m in tracked_members}
 
-        events_per_member: dict[str, list[dict]] = {m["canonical"]: [] for m in tracked_members}
-        tasks_per_member: dict[str, dict[str, dict]] = {m["canonical"]: {} for m in tracked_members}
+        events_per_member: dict[str, list[EventRecord]] = {
+            m["canonical"]: [] for m in tracked_members
+        }
+        tasks_per_member: dict[str, dict[str, TaskRecord]] = {
+            m["canonical"]: {} for m in tracked_members
+        }
         # seen_uids deduplicates events that appear in multiple accounts for the same member
         seen_uids: dict[str, set[str]] = {m["canonical"]: set() for m in tracked_members}
 
@@ -262,7 +268,7 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         for canonical in events_per_member:
             events_per_member[canonical].sort(key=lambda e: e.get("start") or "")
 
-        tasks_data: dict[str, list[dict]] = {
+        tasks_data: dict[str, list[TaskRecord]] = {
             canonical: sorted(task_dict.values(), key=lambda t: t.get("start") or "")
             for canonical, task_dict in tasks_per_member.items()
         }
@@ -404,7 +410,7 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
 
     # ── Responding ───────────────────────────────────────────────────────────
 
-    def _find_task(self, canonical: str, task_uid: str) -> dict:
+    def _find_task(self, canonical: str, task_uid: str) -> TaskRecord:
         """Look up one tracked task, or explain what is available instead."""
         tasks = (self.data.tasks.get(canonical, []) if self.data else []) or []
         for task in tasks:
