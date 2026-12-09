@@ -35,7 +35,8 @@
     },
     "error": {
       "invalid_auth": "Ungültige E-Mail-Adresse, Telefonnummer oder ungültiges Passwort.",
-      "cannot_connect": "Verbindung zu Spond fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut."
+      "cannot_connect": "Verbindung zu Spond fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut.",
+      "unknown_account": "Wähle ein bereits eingerichtetes Spond-Konto aus."
     },
     "abort": {
       "already_configured": "Dieses Spond-Konto ist bereits eingerichtet.",
