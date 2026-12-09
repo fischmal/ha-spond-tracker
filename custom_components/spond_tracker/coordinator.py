@@ -92,7 +92,11 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         self.strings: dict = {}
         self._strings_lang: str = ""
         self._consecutive_failures: int = 0
-        self._auth_failures: dict[str, int] = {}
+        # Setup retries create a new coordinator; keep the counters per entry
+        # until a complete poll or reauthentication resets them.
+        self._auth_failures: dict[str, int] = hass.data.setdefault(
+            f"{DOMAIN}_auth_failures", {}
+        ).setdefault(entry.entry_id, {})
         self._snooze_store: Store = Store(hass, SNOOZE_STORAGE_VERSION, SNOOZE_STORAGE_KEY)
         # task_uid_key -> ISO timestamp until which the task is hushed
         self.snoozed: dict[str, str] = {}
@@ -256,6 +260,7 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
 
         if not accounts or successful_accounts != len(accounts) or incomplete:
             if reauth_required:
+                self._auth_failures.clear()
                 raise ConfigEntryAuthFailed("Repeated authentication failures for a Spond account")
             if self.last_update_success:
                 _LOGGER.warning(
@@ -478,7 +483,9 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
                     url, headers=s.auth_headers, json={"accepted": accepted}
                 ) as r:
                     if r.status != 200:
-                        raise HomeAssistantError(f"Spond rejected the task response (HTTP {r.status})")
+                        raise HomeAssistantError(
+                            f"Spond rejected the task response (HTTP {r.status})"
+                        )
         except HomeAssistantError:
             raise
         except Exception as err:
