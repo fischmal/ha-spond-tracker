@@ -1,11 +1,14 @@
 """Smoke tests for SpondDataUpdateCoordinator."""
 
+import asyncio
 import logging
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.update_coordinator import UpdateFailed
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from spond import AuthenticationError
 
@@ -105,11 +108,12 @@ async def test_auth_failure_raises_config_entry_auth_failed(mock_spond_cls, hass
     )
     coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
     coord.strings = {}
-    with (
-        pytest.raises(ConfigEntryAuthFailed),
-        patch.object(coord, "_load_strings", new=AsyncMock()),
-    ):
-        await coord._async_update_data()
+    with patch.object(coord, "_load_strings", new=AsyncMock()):
+        for _ in range(2):
+            with pytest.raises(UpdateFailed):
+                await coord._async_update_data()
+        with pytest.raises(ConfigEntryAuthFailed):
+            await coord._async_update_data()
 
 
 @patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
@@ -119,11 +123,12 @@ async def test_forbidden_also_raises_config_entry_auth_failed(mock_spond_cls, ha
     )
     coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
     coord.strings = {}
-    with (
-        pytest.raises(ConfigEntryAuthFailed),
-        patch.object(coord, "_load_strings", new=AsyncMock()),
-    ):
-        await coord._async_update_data()
+    with patch.object(coord, "_load_strings", new=AsyncMock()):
+        for _ in range(2):
+            with pytest.raises(UpdateFailed):
+                await coord._async_update_data()
+        with pytest.raises(ConfigEntryAuthFailed):
+            await coord._async_update_data()
 
 
 # ── connection failure ────────────────────────────────────────────────────────
@@ -575,3 +580,93 @@ async def test_cancelled_event_emits_change_and_cancelled_notifications(mock_spo
     assert "status" in changes[0].data["changed_fields"]
     assert len(cancellations) == 1
     assert cancellations[0].data["uid"] == original["id"]
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_member_collision_does_not_make_entry_unavailable(mock_spond_cls, hass, reverse):
+    entry = _make_entry(hass)
+    coord = SpondDataUpdateCoordinator(hass, entry)
+    event = _practice_event()
+    event["behalfOfIds"] = ["m1", "m2"] if not reverse else ["m2", "m1"]
+    event["recipients"]["group"]["members"].append({"id": "m2", "firstName": "Alice Lena"})
+    event["responses"] = {"acceptedIds": ["m1"], "declinedIds": ["m2"]}
+    mock_spond_cls.return_value = _mock_spond_instance(events=[event])
+    await _do_refresh(coord)
+    assert coord.last_update_success
+    assert len(coord.data.events["alice"]) == 1
+    assert coord.data.events["alice"][0]["status"] == "unknown"
+    issue_id = f"member_name_collision_{entry.entry_id}"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+
+    mock_spond_cls.return_value = _mock_spond_instance(events=[_practice_event()])
+    await _do_refresh(coord)
+    assert coord.last_update_success
+    assert coord.data.events["alice"][0]["status"] == "accepted"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_auth_failure_reset_after_success(mock_spond_cls, hass):
+    coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    error = AuthenticationError("synthetic login failure")
+    with patch.object(coord, "_load_strings", new=AsyncMock()):
+        for _ in range(2):
+            mock_spond_cls.return_value = _mock_spond_instance(error=error)
+            with pytest.raises(UpdateFailed):
+                await coord._async_update_data()
+        mock_spond_cls.return_value = _mock_spond_instance()
+        await coord._async_update_data()
+        mock_spond_cls.return_value = _mock_spond_instance(error=error)
+        with pytest.raises(UpdateFailed):
+            await coord._async_update_data()
+
+
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_partial_auth_failure_reauth_after_retries(mock_spond_cls, hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            CONF_ACCOUNTS: [
+                *MOCK_ACCOUNTS,
+                {CONF_USERNAME: "other@example.com", CONF_PASSWORD: "other-secret"},
+            ],
+            CONF_MEMBERS: MOCK_MEMBERS,
+        },
+        options={},
+    )
+    entry.add_to_hass(hass)
+    coord = SpondDataUpdateCoordinator(hass, entry)
+
+    def factory(username, password):
+        if username == "other@example.com":
+            return _mock_spond_instance(error=AuthenticationError("synthetic"))
+        return _mock_spond_instance()
+
+    mock_spond_cls.side_effect = factory
+    with patch.object(coord, "_load_strings", new=AsyncMock()):
+        for _ in range(2):
+            with pytest.raises(UpdateFailed):
+                await coord._async_update_data()
+        with pytest.raises(ConfigEntryAuthFailed):
+            await coord._async_update_data()
+
+
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_account_timeout_closes_session_and_retains_snapshot(mock_spond_cls, hass):
+    coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    mock_spond_cls.return_value = _mock_spond_instance(events=[_practice_event()])
+    await _do_refresh(coord)
+    previous = coord.data
+
+    async def hang(**kwargs):
+        await asyncio.Event().wait()
+
+    instance = _mock_spond_instance()
+    instance.get_events.side_effect = hang
+    mock_spond_cls.return_value = instance
+    with patch("custom_components.spond_tracker.coordinator.API_TIMEOUT_SECONDS", 0.01):
+        await _do_refresh(coord)
+    assert not coord.last_update_success
+    assert coord.data is previous
+    instance.clientsession.close.assert_awaited_once()
