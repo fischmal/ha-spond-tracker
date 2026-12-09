@@ -7,10 +7,10 @@ The loader combines both for existing calendar consumers.
 
 import json
 from pathlib import Path
-from typing import TypeAlias, cast
+from typing import cast
 
-TranslationValue: TypeAlias = str | dict[str, "TranslationValue"]
-Translations: TypeAlias = dict[str, TranslationValue]
+type TranslationValue = str | dict[str, TranslationValue]
+type Translations = dict[str, TranslationValue]
 
 TRANSLATIONS_DIR = Path(__file__).parent / "translations"
 
