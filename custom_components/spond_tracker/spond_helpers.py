@@ -440,22 +440,6 @@ def process_raw_events(
             else:
                 status = "unknown"
 
-            if ev_id in seen_uids[canonical]:
-                existing = next(
-                    (
-                        event
-                        for event in events_per_member.get(canonical, [])
-                        if event["uid"] == ev_id
-                    ),
-                    None,
-                )
-                if existing is not None:
-                    _check_duplicate_status(existing["status"], status)
-                    continue
-                # A prior record may have been filtered as task-only.
-                # A later record can still establish a real invitation.
-            seen_uids[canonical].add(ev_id)
-
             my_tasks: list[dict] = []
             all_tasks_detail: list[dict] = []
             open_tasks_count = 0
@@ -507,6 +491,20 @@ def process_raw_events(
                 and not any(t["status"] != "declined" for t in my_tasks)
             ):
                 continue
+
+            if ev_id in seen_uids[canonical]:
+                existing = next(
+                    (
+                        event
+                        for event in events_per_member.get(canonical, [])
+                        if event["uid"] == ev_id
+                    ),
+                    None,
+                )
+                if existing is not None:
+                    _check_duplicate_status(existing["status"], status)
+                    continue
+            seen_uids[canonical].add(ev_id)
 
             events_per_member[canonical].append(
                 {
