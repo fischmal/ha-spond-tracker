@@ -17,7 +17,7 @@ from custom_components.spond_tracker.coordinator import CoordinatorData
 
 
 async def test_recorder_keeps_counts_and_units_without_large_payloads(
-    hass, recorder_mock, enable_custom_integrations
+    recorder_mock, hass, enable_custom_integrations
 ):
     """Use actual HA entities and an in-memory Recorder database."""
     start = datetime.now(UTC)
