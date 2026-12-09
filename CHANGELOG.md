@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - German translations for configuration, actions, sensor names, repair messages and calendar descriptions.
 - Additional regression tests for translations, account management, setup and migration, action dispatch and Recorder history.
+- CI audit of runtime Python requirements and their resolved dependencies.
 
 ### Fixed
 - Reject credential updates for accounts that are not configured.
@@ -17,8 +18,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Align English source strings with the shipped English translation.
 - Reject conflicting event responses across accounts and overlapping fetch windows instead of choosing an arbitrary RSVP.
 - Skip malformed, timezone-less or reversed event/task timestamps in the HA calendar; handle invalid optional times safely.
-
-- Add a CI audit of runtime Python requirements and their resolved dependencies.
 
 ### Privacy and storage
 - Reduce personal information in configuration-flow logs.
