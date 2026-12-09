@@ -98,3 +98,31 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: home-assistant/actions/hassfest@master
+
+  dependency-audit:
+    name: Runtime dependency audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7.0.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Extract runtime requirements from manifest
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          manifest = json.loads(
+              Path("custom_components/spond_tracker/manifest.json").read_text()
+          )
+          Path("runtime-requirements.txt").write_text(
+              "\n".join(manifest["requirements"]) + "\n", encoding="utf-8"
+          )
+          PY
+      - name: Audit runtime dependencies
+        uses: pypa/gh-action-pip-audit@1220774d901786e6f652ae159f7b6bc8fea6d266 # v1.1.0
+        with:
+          inputs: runtime-requirements.txt
