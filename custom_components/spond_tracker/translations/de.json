@@ -1,0 +1,165 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Spond-Konto",
+        "description": "Gib die Zugangsdaten deines Spond-Kontos ein.",
+        "data": {
+          "username": "E-Mail-Adresse oder Telefonnummer",
+          "password": "Passwort"
+        }
+      },
+      "members": {
+        "title": "Mitglieder auswählen",
+        "description": "Wähle die Mitglieder aus, für die ein Kalender und Sensoren erstellt werden sollen.",
+        "data": {
+          "members": "Zu berücksichtigende Mitglieder"
+        }
+      },
+      "reconfigure": {
+        "title": "Spond-Konto neu konfigurieren",
+        "description": "Aktualisiere die Zugangsdaten eines eingerichteten Spond-Kontos.",
+        "data": {
+          "username": "E-Mail-Adresse oder Telefonnummer",
+          "password": "Neues Passwort"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Erneut bei Spond anmelden",
+        "description": "Die Anmeldung bei mindestens einem Konto ist fehlgeschlagen. Gib die neuen Zugangsdaten für das betroffene Konto ein.\n\nEingerichtete Konten:{accounts}",
+        "data": {
+          "username": "E-Mail-Adresse oder Telefonnummer",
+          "password": "Neues Passwort"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Ungültige E-Mail-Adresse, Telefonnummer oder ungültiges Passwort.",
+      "cannot_connect": "Verbindung zu Spond fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut."
+    },
+    "abort": {
+      "already_configured": "Dieses Spond-Konto ist bereits eingerichtet.",
+      "reauth_successful": "Die erneute Anmeldung war erfolgreich.",
+      "reconfigure_successful": "Die Konfiguration wurde erfolgreich aktualisiert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Spond Tracker – Optionen",
+        "description": "Eingerichtete Konten:\n{accounts}",
+        "data": {
+          "poll_interval": "Abfrageintervall (Minuten)",
+          "night_poll_interval": "Nächtliches Abfrageintervall (Minuten, 0 für ein einheitliches Intervall rund um die Uhr)",
+          "night_start": "Beginn der Nachtzeit",
+          "night_end": "Ende der Nachtzeit",
+          "include_uninvited": "Veranstaltungen anzeigen, deren Einladung noch nicht versendet wurde",
+          "uninvited_horizon_days": "Vorschau für noch nicht versendete Einladungen (Tage; erfordert die obige Option und überschreitet nicht den folgenden Zeitraum)",
+          "event_window_days": "Vorschauzeitraum für Veranstaltungen (Tage)",
+          "action": "Aktion"
+        }
+      },
+      "manage_members": {
+        "title": "Mitglieder verwalten",
+        "description": "Mitglieder werden anhand bevorstehender Veranstaltungen ermittelt. Mitglieder ohne Veranstaltungen zum Zeitpunkt der Einrichtung wurden daher nicht angeboten. Alle eingerichteten Konten werden erneut geprüft. Wähle die gewünschten Mitglieder aus.",
+        "data": {
+          "members": "Zu berücksichtigende Mitglieder"
+        }
+      },
+      "add_account": {
+        "title": "Spond-Konto hinzufügen",
+        "description": "Gib die Zugangsdaten eines weiteren Spond-Kontos ein. Gefundene Mitglieder werden mit den vorhandenen Mitgliedern zusammengeführt.",
+        "data": {
+          "username": "E-Mail-Adresse oder Telefonnummer",
+          "password": "Passwort"
+        }
+      },
+      "add_account_members": {
+        "title": "Mitglieder auswählen",
+        "description": "Wähle die neuen Mitglieder aus, für die ein Kalender und Sensoren erstellt werden sollen.",
+        "data": {
+          "members": "Zu berücksichtigende Mitglieder"
+        }
+      },
+      "remove_account": {
+        "title": "Spond-Konto entfernen",
+        "description": "Wähle das zu entfernende Konto aus. Mitglieder, die ausschließlich in diesem Konto gefunden wurden, werden automatisch entfernt.",
+        "data": {
+          "account": "Zu entfernendes Konto"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Ungültige E-Mail-Adresse, Telefonnummer oder ungültiges Passwort.",
+      "cannot_connect": "Verbindung zu Spond fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut."
+    },
+    "abort": {
+      "cannot_connect": "Spond war bei der Suche nach Mitgliedern nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut."
+    }
+  },
+  "issues": {
+    "cannot_connect": {
+      "title": "Verbindung zu Spond fehlgeschlagen",
+      "description": "Spond Tracker konnte bei mehreren aufeinanderfolgenden Abfragen keine vollständigen Daten abrufen. Prüfe die Internetverbindung, den Abfragezeitraum und ob eine Störung bei Spond vorliegt. Die Meldung wird nach einer erfolgreichen Abfrage automatisch geschlossen."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "events": {
+        "name": "Veranstaltungen heute"
+      },
+      "tasks": {
+        "name": "Aufgaben"
+      }
+    }
+  },
+  "selector": {
+    "action": {
+      "options": {
+        "members": "Mitglieder verwalten",
+        "add": "Konto hinzufügen",
+        "remove": "Konto entfernen"
+      }
+    },
+    "response": {
+      "options": {
+        "accept": "Zusagen",
+        "decline": "Ablehnen"
+      }
+    }
+  },
+  "services": {
+    "respond_to_task": {
+      "name": "Auf Aufgabe antworten",
+      "description": "Eine Spond-Aufgabe im Namen eines ausgewählten Mitglieds annehmen oder ablehnen.",
+      "fields": {
+        "task": {
+          "name": "Aufgabe",
+          "description": "Die UID der Aufgabe aus den Attributen des Aufgabensensors."
+        },
+        "response": {
+          "name": "Antwort",
+          "description": "Gibt an, ob die Aufgabe angenommen oder abgelehnt wird."
+        }
+      }
+    },
+    "snooze_task": {
+      "name": "Aufgabe zurückstellen",
+      "description": "Eine Aufgabe vorübergehend aus der Anzahl ausblenden, ohne sie zu beantworten. Spond erhält keine Nachricht; die Zurückstellung wird nur in Home Assistant gespeichert. Ein Zeitpunkt in der Vergangenheit beendet eine bestehende Zurückstellung.",
+      "fields": {
+        "task": {
+          "name": "Aufgabe",
+          "description": "Die UID der Aufgabe aus den Attributen des Aufgabensensors."
+        },
+        "duration": {
+          "name": "Dauer",
+          "description": "Dauer der Zurückstellung. Standardmäßig 24 Stunden, wenn weder eine Dauer noch ein Endzeitpunkt angegeben wird."
+        },
+        "until": {
+          "name": "Bis",
+          "description": "Bis zu diesem Zeitpunkt zurückstellen. Nicht mit der Dauer kombinierbar."
+        }
+      }
+    }
+  }
+}
