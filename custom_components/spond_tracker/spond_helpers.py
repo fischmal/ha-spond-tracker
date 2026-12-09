@@ -12,6 +12,18 @@ from datetime import UTC, datetime, time, timedelta
 STATUS_NOT_INVITED = "not_invited"
 
 
+class ConflictingEventStatusError(ValueError):
+    """Two Spond records disagree on an explicit event response."""
+
+
+def _check_duplicate_status(previous: str, current: str) -> None:
+    """Reject ambiguous snapshots rather than export an arbitrary RSVP."""
+    if previous != current:
+        # An unknown response is not evidence of cancellation or acceptance.
+        # Also reject differences in explicit responses between fetch windows.
+        raise ConflictingEventStatusError("Conflicting Spond event responses")
+
+
 def event_fingerprint(e: dict) -> dict:
     """Subset of event fields for change detection."""
     my_task_names = tuple(
@@ -410,10 +422,6 @@ def process_raw_events(
             canonical = person["canonical"]
             if canonical not in canonical_names or canonical not in seen_uids:
                 continue
-            if ev_id in seen_uids[canonical]:
-                continue  # already seen from another account or group
-            seen_uids[canonical].add(ev_id)
-
             if cancelled:
                 status = "cancelled"
             elif mem_id in accepted_ids:
@@ -431,6 +439,22 @@ def process_raw_events(
                 status = "unanswered"
             else:
                 status = "unknown"
+
+            if ev_id in seen_uids[canonical]:
+                existing = next(
+                    (
+                        event
+                        for event in events_per_member.get(canonical, [])
+                        if event["uid"] == ev_id
+                    ),
+                    None,
+                )
+                if existing is not None:
+                    _check_duplicate_status(existing["status"], status)
+                    continue
+                # A prior record may have been filtered as task-only.
+                # A later record can still establish a real invitation.
+            seen_uids[canonical].add(ev_id)
 
             my_tasks: list[dict] = []
             all_tasks_detail: list[dict] = []
