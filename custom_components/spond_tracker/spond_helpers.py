@@ -4,8 +4,9 @@ Nothing here touches HA or Spond directly.
 """
 
 import hashlib
+from collections.abc import Mapping
 from datetime import UTC, datetime, time, timedelta
-from typing import Any, TypedDict, cast
+from typing import Any, NotRequired, TypedDict, cast
 
 # The unofficial SDK returns heterogeneous, untyped JSON. Keep that boundary
 # explicit while giving normalized internal records a concrete schema.
@@ -85,6 +86,7 @@ class TaskRecord(TypedDict):
     cancelled: bool
     invited: bool
     invite_time: str | None
+    snoozed_until: NotRequired[str | None]
 
 # A member sits in `unansweredIds` both when they genuinely have not replied and
 # when the invitation has not gone out at all. Only the first is actionable, so
@@ -104,7 +106,7 @@ def _check_duplicate_status(previous: str, current: str) -> None:
         raise ConflictingEventStatusError("Conflicting Spond event responses")
 
 
-def event_fingerprint(e: RawRecord) -> RawRecord:
+def event_fingerprint(e: Mapping[str, Any]) -> RawRecord:
     """Subset of event fields for change detection."""
     my_task_names = tuple(
         sorted(t.get("name") if isinstance(t, dict) else t for t in (e.get("my_tasks") or []))
