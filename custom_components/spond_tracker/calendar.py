@@ -257,35 +257,38 @@ class SpondCalendarEntity(CoordinatorEntity[SpondDataUpdateCoordinator], Calenda
         )
 
 
+def _parse_aware_timestamp(value: object) -> datetime | None:
+    """Return a timezone-aware timestamp or None for malformed API data."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        return None
+    return parsed
+
+
 def _format_invite_time(value: object) -> str:
     """Local, human-readable form of when an invitation goes out, or ""."""
-    if not isinstance(value, str) or not value:
-        return ""
-    parsed = dt_util.parse_datetime(value.replace("Z", "+00:00"))
+    parsed = _parse_aware_timestamp(value)
     return dt_util.as_local(parsed).strftime("%d.%m.%Y %H:%M") if parsed else ""
 
 
 def _format_clock(value: object) -> str:
     """Local "HH:MM" for an ISO timestamp, or ""."""
-    if not isinstance(value, str) or not value:
-        return ""
-    parsed = dt_util.parse_datetime(value.replace("Z", "+00:00"))
+    parsed = _parse_aware_timestamp(value)
     return dt_util.as_local(parsed).strftime("%H:%M") if parsed else ""
 
 
 def _parse_event_times(ev: dict) -> tuple[datetime | None, datetime | None]:
-    try:
-        start = datetime.fromisoformat((ev.get("start") or "").replace("Z", "+00:00"))
-        end = datetime.fromisoformat((ev.get("end") or "").replace("Z", "+00:00"))
-        return start, end
-    except ValueError, TypeError:
+    start = _parse_aware_timestamp(ev.get("start"))
+    end = _parse_aware_timestamp(ev.get("end"))
+    if start is None or end is None or end <= start:
         return None, None
+    return start, end
 
 
 def _parse_task_times(task: dict) -> tuple[datetime | None, datetime | None]:
-    try:
-        start = datetime.fromisoformat((task.get("start") or "").replace("Z", "+00:00"))
-        end = datetime.fromisoformat((task.get("end") or "").replace("Z", "+00:00"))
-        return start, end
-    except ValueError, TypeError:
-        return None, None
+    return _parse_event_times(task)
