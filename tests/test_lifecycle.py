@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.spond_tracker.const import DOMAIN
@@ -16,6 +17,7 @@ def auto_enable_custom_integrations(enable_custom_integrations):
 
 
 async def test_setup_manual_refresh_reload_and_unload(hass):
+    assert await async_setup_component(hass, "homeassistant", {})
     entry = MockConfigEntry(
         domain=DOMAIN,
         version=2,
