@@ -129,7 +129,7 @@ class TestNativeCalendarKeys:
         "invite_time_label",
     ]
 
-    @pytest.mark.parametrize("lang", ["en", "nb"])
+    @pytest.mark.parametrize("lang", ["en", "nb", "de"])
     def test_calendar_keys_present(self, lang: str) -> None:
         data = _load_json(lang)
         cal = data.get("calendar", {})
@@ -137,7 +137,7 @@ class TestNativeCalendarKeys:
         assert missing == [], f"{lang}: missing calendar keys: {missing}"
 
     @pytest.mark.parametrize("status", _KNOWN_STATUSES)
-    @pytest.mark.parametrize("lang", ["en", "nb"])
+    @pytest.mark.parametrize("lang", ["en", "nb", "de"])
     def test_status_key_present(self, lang: str, status: str) -> None:
         data = _load_json(lang)
         cal = data.get("calendar", {})
@@ -145,7 +145,7 @@ class TestNativeCalendarKeys:
         assert key in cal, f"{lang}: missing calendar.{key}"
 
     @pytest.mark.parametrize("status", _KNOWN_STATUSES)
-    @pytest.mark.parametrize("lang", ["en", "nb"])
+    @pytest.mark.parametrize("lang", ["en", "nb", "de"])
     def test_status_value_non_empty(self, lang: str, status: str) -> None:
         data = _load_json(lang)
         val = data["calendar"][f"status_{status}"]
@@ -156,14 +156,14 @@ class TestNativeCalendarKeys:
 
 
 class TestNativeSensorKeys:
-    @pytest.mark.parametrize("lang", ["en", "nb"])
+    @pytest.mark.parametrize("lang", ["en", "nb", "de"])
     def test_sensor_keys_present(self, lang: str) -> None:
         data = _load_json(lang)
         sensor_entity = data.get("entity", {}).get("sensor", {})
         assert "events" in sensor_entity, f"{lang}: missing entity.sensor.events"
         assert "tasks" in sensor_entity, f"{lang}: missing entity.sensor.tasks"
 
-    @pytest.mark.parametrize("lang", ["en", "nb"])
+    @pytest.mark.parametrize("lang", ["en", "nb", "de"])
     def test_sensor_names_carry_no_name_placeholder(self, lang: str) -> None:
         """Inverted deliberately: this test used to *require* a {name} placeholder.
 
@@ -181,7 +181,7 @@ class TestNativeSensorKeys:
 
 
 class TestNativeConfigFlowKeys:
-    @pytest.mark.parametrize("lang", ["en", "nb"])
+    @pytest.mark.parametrize("lang", ["en", "nb", "de"])
     def test_config_user_step(self, lang: str) -> None:
         data = _load_json(lang)
         step = data["config"]["step"]["user"]
@@ -189,21 +189,21 @@ class TestNativeConfigFlowKeys:
         assert "username" in step["data"]
         assert "password" in step["data"]
 
-    @pytest.mark.parametrize("lang", ["en", "nb"])
+    @pytest.mark.parametrize("lang", ["en", "nb", "de"])
     def test_config_members_step(self, lang: str) -> None:
         data = _load_json(lang)
         step = data["config"]["step"]["members"]
         assert "title" in step
         assert "members" in step["data"]
 
-    @pytest.mark.parametrize("lang", ["en", "nb"])
+    @pytest.mark.parametrize("lang", ["en", "nb", "de"])
     def test_config_errors(self, lang: str) -> None:
         data = _load_json(lang)
         errors = data["config"]["error"]
         assert "invalid_auth" in errors
         assert "cannot_connect" in errors
 
-    @pytest.mark.parametrize("lang", ["en", "nb"])
+    @pytest.mark.parametrize("lang", ["en", "nb", "de"])
     def test_config_abort_already_configured(self, lang: str) -> None:
         data = _load_json(lang)
         assert "already_configured" in data["config"]["abort"]
@@ -213,7 +213,7 @@ class TestNativeConfigFlowKeys:
 
 
 class TestNativeOptionsFlowKeys:
-    @pytest.mark.parametrize("lang", ["en", "nb"])
+    @pytest.mark.parametrize("lang", ["en", "nb", "de"])
     def test_init_step(self, lang: str) -> None:
         data = _load_json(lang)
         step = data["options"]["step"]["init"]
@@ -221,7 +221,7 @@ class TestNativeOptionsFlowKeys:
         assert "poll_interval" in step["data"]
         assert "{accounts}" in step["description"]
 
-    @pytest.mark.parametrize("lang", ["en", "nb"])
+    @pytest.mark.parametrize("lang", ["en", "nb", "de"])
     def test_add_account_step(self, lang: str) -> None:
         data = _load_json(lang)
         step = data["options"]["step"]["add_account"]
@@ -229,21 +229,21 @@ class TestNativeOptionsFlowKeys:
         assert "username" in step["data"]
         assert "password" in step["data"]
 
-    @pytest.mark.parametrize("lang", ["en", "nb"])
+    @pytest.mark.parametrize("lang", ["en", "nb", "de"])
     def test_add_account_members_step(self, lang: str) -> None:
         data = _load_json(lang)
         step = data["options"]["step"]["add_account_members"]
         assert "title" in step
         assert "members" in step["data"]
 
-    @pytest.mark.parametrize("lang", ["en", "nb"])
+    @pytest.mark.parametrize("lang", ["en", "nb", "de"])
     def test_remove_account_step(self, lang: str) -> None:
         data = _load_json(lang)
         step = data["options"]["step"]["remove_account"]
         assert "title" in step
         assert "account" in step["data"]
 
-    @pytest.mark.parametrize("lang", ["en", "nb"])
+    @pytest.mark.parametrize("lang", ["en", "nb", "de"])
     def test_selector_action_options(self, lang: str) -> None:
         data = _load_json(lang)
         options = data["selector"]["action"]["options"]
@@ -270,7 +270,7 @@ class TestNativeStatusEmojiAndMarker:
         assert set(NATIVE_STATUS_EMOJI.keys()) == set(_KNOWN_STATUSES)
 
 
-@pytest.mark.parametrize("lang", ["en", "nb"])
+@pytest.mark.parametrize("lang", ["en", "nb", "de"])
 def test_calendar_strings_are_separate_from_ha_translations(lang: str) -> None:
     ui = json.loads((NATIVE_TRANSLATIONS_DIR / f"{lang}.json").read_text())
     assert "calendar" not in ui
@@ -284,3 +284,34 @@ def test_calendar_strings_are_separate_from_ha_translations(lang: str) -> None:
     data, resolved = native_load_translations(NATIVE_TRANSLATIONS_DIR, lang)
     assert resolved == lang
     assert data == {**ui, "calendar": runtime}
+
+
+def test_german_locale_falls_back_to_german_base():
+    data, resolved = native_load_translations(NATIVE_TRANSLATIONS_DIR, "de-DE")
+    assert resolved == "de"
+    assert data["calendar"]["status_accepted"] == "Zugesagt"
+    assert data["entity"]["sensor"]["events"]["name"] == "Veranstaltungen heute"
+
+
+def _leaves(data, prefix=""):
+    for key, value in data.items():
+        path = f"{prefix}{key}"
+        if isinstance(value, dict):
+            yield from _leaves(value, path + ".")
+        else:
+            yield path, value
+
+
+@pytest.mark.parametrize("lang", ["nb", "de"])
+def test_translation_placeholders_are_preserved(lang):
+    from string import Formatter
+
+    english = dict(_leaves(_load_json("en")))
+    translated = dict(_leaves(_load_json(lang)))
+    assert english.keys() == translated.keys()
+    for key, source in english.items():
+        target = translated[key]
+        assert isinstance(target, str) and target.strip(), key
+        source_fields = {field for _, field, _, _ in Formatter().parse(source) if field}
+        target_fields = {field for _, field, _, _ in Formatter().parse(target) if field}
+        assert source_fields == target_fields, key
