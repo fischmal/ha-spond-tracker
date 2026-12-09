@@ -132,3 +132,53 @@ async def test_migration_from_v1_is_idempotent(hass):
     snapshot = dict(entry.data)
     assert await async_migrate_entry(hass, entry)
     assert entry.data == snapshot
+
+
+async def test_export_attributes_distinguish_empty_snapshot_from_unavailable(hass):
+    """The HA state contract must not turn a failed poll into an empty export."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=2,
+        data={
+            "accounts": [{"username": "user@example.com", "password": "secret"}],
+            "members": [{"canonical": "alice", "display_name": "Alice Smith"}],
+        },
+    )
+    entry.add_to_hass(hass)
+    client = MagicMock()
+    client.get_events = AsyncMock(return_value=[])
+    client.clientsession.close = AsyncMock()
+    with patch(
+        "custom_components.spond_tracker.coordinator.spond_lib.Spond",
+        return_value=client,
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        entity_id = er.async_get(hass).async_get_entity_id(
+            "sensor", DOMAIN, f"{entry.entry_id}_alice_events"
+        )
+        initial = hass.states.get(entity_id)
+        assert initial.state == "0"
+        assert initial.attributes["all_events"] == []
+        assert initial.attributes["all_events_count"] == 0
+        assert initial.attributes["last_updated"]
+        previous = entry.runtime_data.data
+
+        client.get_events.side_effect = OSError("synthetic outage")
+        await entry.runtime_data.async_refresh()
+        await hass.async_block_till_done()
+        unavailable = hass.states.get(entity_id)
+        assert unavailable.state == "unavailable"
+        for attribute in ("all_events", "all_events_count", "last_updated"):
+            assert attribute not in unavailable.attributes
+        assert entry.runtime_data.data is previous
+
+        client.get_events.side_effect = None
+        await entry.runtime_data.async_refresh()
+        await hass.async_block_till_done()
+        recovered = hass.states.get(entity_id)
+        assert recovered.state == "0"
+        assert recovered.attributes["all_events"] == []
+        assert recovered.attributes["all_events_count"] == 0
+        assert recovered.attributes["last_updated"]
+        assert entry.runtime_data.data.polled_at >= previous.polled_at

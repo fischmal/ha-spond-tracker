@@ -29,7 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reduce personal information in configuration-flow logs.
 - Exclude detailed task payloads from Recorder history, retaining live task attributes and numeric counts.
 
-Existing event status codes, unique-ID generation and export attribute names are unchanged.
+### Compatibility
+- Existing event status codes, unique-ID generation and export attribute names are unchanged.
+- External exporters must skip unavailable entities or missing export attributes rather than treating them as empty snapshots.
+- Update blueprint descriptions and development/release documentation.
 
 ## [0.14.0](https://github.com/fischmal/ha-spond-tracker/compare/v0.13.2...v0.14.0)
 

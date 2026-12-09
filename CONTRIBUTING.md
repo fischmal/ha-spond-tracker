@@ -7,8 +7,9 @@ in this repo so contributions land cleanly.
 
 Commits on `main` follow the
 [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
-spec. The release automation (`release-please`) parses commit messages
-to decide the next semver bump and to generate `CHANGELOG.md` entries.
+spec. Conventional Commits describe the nature of changes. The fork uses a
+maintainer-approved manual release workflow; commit prefixes do not
+independently authorize a release.
 
 | Prefix          | Meaning                            | Version bump (pre-1.0) |
 | --------------- | ---------------------------------- | ---------------------- |
@@ -44,25 +45,24 @@ or `BREAKING CHANGE:` marker) drive automation.
 
 ## Release workflow
 
-1. Land work on `main` with conventional-commit messages.
-2. `release-please` opens (or updates) a PR titled
-   `chore(main): release X.Y.Z` containing the next version bump and a
-   generated `CHANGELOG.md` entry. The PR auto-updates on each push.
-3. Review + merge that PR. On merge, `release-please` tags the release
-   and creates the corresponding GitHub Release.
-4. HACS detects the new tag within ~1 hour and offers it to users.
-
-There is no manual `gh release create` step.
+1. Merge reviewed PRs only after CI passes.
+2. Keep the integration manifest and release-please manifest aligned with the
+   intended release version; update the changelog.
+3. Run the pre-release checks in [release readiness](docs/RELEASE_READINESS_0.15.0.md).
+4. The maintainer creates a GitHub Release and matching tag on the verified
+   commit. The release-please workflow is manual-dispatch only and is not
+   required for this fork's manual release process.
+5. Confirm HACS offers the new version and verify the installed integration.
 
 ## Local development
 
-**Requires Python 3.13+.** The test suite runs against HA 2026.x which does
-not support older Python versions.
+**Requires Python 3.14.** The pinned test suite currently uses HA 2026.9.1; the supported HA
+minimum and installed production version are verified separately.
 
 ```bash
-git clone https://github.com/agjendem/ha-spond-tracker.git
+git clone https://github.com/fischmal/ha-spond-tracker.git
 cd ha-spond-tracker
-python3.13 -m venv .venv
+python3.14 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
 ```
@@ -72,7 +72,8 @@ Run the same checks CI runs:
 ```bash
 ruff check .
 ruff format --check .
-pytest
+pytest --cov=custom_components.spond_tracker --cov-report=term-missing --cov-fail-under=95
+mypy
 ```
 
 ## Pre-commit hooks
