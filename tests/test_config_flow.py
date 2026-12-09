@@ -753,7 +753,7 @@ async def test_credentials_for_unknown_account_are_not_accepted(hass, config_ent
     result = await hass.config_entries.flow.async_init(
         DOMAIN,
         context={"source": source, "entry_id": config_entry.entry_id},
-        data=config_entry.data,
+        data=config_entry.data if source == "reauth" else None,
     )
     with patch(
         "custom_components.spond_tracker.config_flow._validate_and_discover",
@@ -770,11 +770,13 @@ async def test_credentials_for_unknown_account_are_not_accepted(hass, config_ent
 
 @pytest.mark.parametrize("source", ["reauth", "reconfigure"])
 @pytest.mark.parametrize("error", [CannotConnect("down"), RuntimeError("secret-body")])
-async def test_credential_update_connection_error_is_safe(hass, config_entry, source, error, caplog):
+async def test_credential_update_connection_error_is_safe(
+    hass, config_entry, source, error, caplog
+):
     result = await hass.config_entries.flow.async_init(
         DOMAIN,
         context={"source": source, "entry_id": config_entry.entry_id},
-        data=config_entry.data,
+        data=config_entry.data if source == "reauth" else None,
     )
     with patch(
         "custom_components.spond_tracker.config_flow._validate_and_discover",
