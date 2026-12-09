@@ -88,6 +88,7 @@ class TaskRecord(TypedDict):
     invite_time: str | None
     snoozed_until: NotRequired[str | None]
 
+
 # A member sits in `unansweredIds` both when they genuinely have not replied and
 # when the invitation has not gone out at all. Only the first is actionable, so
 # the second gets a status of its own.
@@ -108,9 +109,12 @@ def _check_duplicate_status(previous: str, current: str) -> None:
 
 def event_fingerprint(e: Mapping[str, Any]) -> RawRecord:
     """Subset of event fields for change detection."""
-    my_task_names = tuple(
-        sorted(t.get("name") if isinstance(t, dict) else t for t in (e.get("my_tasks") or []))
-    )
+    task_names: list[str] = []
+    for task in e.get("my_tasks") or []:
+        name = task.get("name") if isinstance(task, dict) else task
+        if isinstance(name, str):
+            task_names.append(name)
+    my_task_names = tuple(sorted(task_names))
     my_task_states = tuple(
         sorted(
             f"{t.get('name')}:{t.get('status')}"
