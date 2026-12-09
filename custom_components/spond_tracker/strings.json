@@ -35,7 +35,8 @@
     },
     "error": {
       "invalid_auth": "Invalid email address or password.",
-      "cannot_connect": "Could not connect to Spond. Check your internet connection and try again."
+      "cannot_connect": "Could not connect to Spond. Check your internet connection and try again.",
+      "unknown_account": "Select an already configured Spond account."
     },
     "abort": {
       "already_configured": "This Spond account is already configured.",
