@@ -10,6 +10,8 @@ from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.issue_registry import async_delete_issue
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 
@@ -29,6 +31,8 @@ from .const import (
     RESPONSE_DECLINE,
     SERVICE_RESPOND_TO_TASK,
     SERVICE_SNOOZE_TASK,
+    SNOOZE_STORAGE_KEY,
+    SNOOZE_STORAGE_VERSION,
 )
 from .coordinator import SpondDataUpdateCoordinator
 from .spond_helpers import dedup_members_by_first_token
@@ -136,6 +140,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Spond Tracker from a config entry."""
+    async_delete_issue(hass, DOMAIN, "cannot_connect")  # legacy global issue
     coordinator = SpondDataUpdateCoordinator(hass, entry)
     await coordinator.async_load_snoozes()
     await coordinator.async_config_entry_first_refresh()
@@ -156,3 +161,12 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def _async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Reload the entry when options change."""
     await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Remove only this entry's persisted state and repair issues."""
+    store = Store(hass, SNOOZE_STORAGE_VERSION, f"{SNOOZE_STORAGE_KEY}.{entry.entry_id}")
+    await store.async_remove()
+    hass.data.get(f"{DOMAIN}_auth_failures", {}).pop(entry.entry_id, None)
+    async_delete_issue(hass, DOMAIN, f"cannot_connect_{entry.entry_id}")
+    async_delete_issue(hass, DOMAIN, f"member_name_collision_{entry.entry_id}")
