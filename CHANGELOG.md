@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reject credential updates for accounts that are not configured.
 - Preserve tracked members if discovery of any remaining account fails during account removal.
 - Align English source strings with the shipped English translation.
+- Reject conflicting event responses across accounts and overlapping fetch windows instead of choosing an arbitrary RSVP.
+- Skip malformed, timezone-less or reversed event/task timestamps in the HA calendar; handle invalid optional times safely.
+
+- Add a CI audit of runtime Python requirements and their resolved dependencies.
 
 ### Privacy and storage
 - Reduce personal information in configuration-flow logs.
