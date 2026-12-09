@@ -11,12 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - German translations for configuration, actions, sensor names, repair messages and calendar descriptions.
 - Additional regression tests for translations, account management, setup and migration, action dispatch and Recorder history.
 - CI audit of runtime Python requirements and their resolved dependencies.
-- Enforce a 95% statement coverage floor and introduce strict type checks for localization and constants.
+- Minimum 95% overall statement coverage and incremental strict mypy checks.
+- Typed normalized event, task and member records; additional account recovery and action lifecycle tests.
 
 ### Fixed
 - Reject credential updates for accounts that are not configured.
 - Preserve tracked members if discovery of any remaining account fails during account removal.
 - Align English source strings with the shipped English translation.
+- Correct outdated documentation of polling limits, availability and development requirements.
 - Reject conflicting event responses across accounts and overlapping fetch windows instead of choosing an arbitrary RSVP.
 - Skip malformed, timezone-less or reversed event/task timestamps in the HA calendar; handle invalid optional times safely.
 

@@ -30,3 +30,18 @@ indent-style = "space"
 testpaths = ["tests"]
 addopts = "-ra -q"
 asyncio_mode = "auto"
+
+[tool.coverage.report]
+precision = 2
+fail_under = 95
+
+# Incremental strict typing of the normalized SDK boundary and localization.
+# HA-facing platforms and the untyped third-party SDK are not yet in scope.
+[tool.mypy]
+python_version = "3.14"
+strict = true
+follow_imports = "silent"
+files = [
+    "custom_components/spond_tracker/spond_helpers.py",
+    "custom_components/spond_tracker/spond_i18n.py",
+]

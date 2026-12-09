@@ -1165,3 +1165,18 @@ def test_conflicting_cancellation_is_rejected():
     process_raw_events([active], cn, su, epm, tpm)
     with pytest.raises(_mod.ConflictingEventStatusError):
         process_raw_events([cancelled], cn, su, epm, tpm)
+
+
+def test_fingerprint_ignores_invalid_task_names_and_preserves_valid_names():
+    tasks = [
+        {"name": "Water", "status": "accepted"},
+        {"name": None, "status": "unanswered"},
+        {"status": "accepted"},
+        "Drive",
+        {"name": 123},
+        {"name": "Bring food", "status": "accepted"},
+    ]
+    first = event_fingerprint({"my_tasks": tasks})
+    second = event_fingerprint({"my_tasks": list(reversed(tasks))})
+    assert first["my_tasks"] == ("Bring food", "Drive", "Water")
+    assert first == second

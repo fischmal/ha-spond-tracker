@@ -12,7 +12,7 @@
 
 A native Home Assistant integration that syncs [Spond](https://spond.com)
 events and tasks — one calendar per tracked member, per-member sensors, and
-real-time events on the HA event bus.
+poll-based change notifications on the HA event bus.
 
 Built for households where one or more Spond accounts cover overlapping group
 members. Events are deduplicated across accounts and matched to the right
@@ -459,11 +459,13 @@ The integration polls Spond once every **30 minutes** by default. You can
 change the interval in **Options** (Settings → Devices & Services →
 Spond Tracker → Configure) to any value between 5 and 1440 minutes.
 
-Each poll fetches events starting from now and up to 60 days ahead (max 200
-events per account). Calendar entities and sensors are refreshed immediately
-after a successful poll. If a poll fails, the previous data remains available
-and entities stay in their last-known state; if all accounts fail, entities
-are marked unavailable and a warning is logged.
+Each poll requests events whose end time falls within the configured horizon
+(default 60 days, maximum 180 days). Unsent invitations use their own optional,
+shorter window. Each request has a 400-event ceiling; reaching it rejects the
+snapshot. A successful poll refreshes entities. Any failed account/window,
+malformed response or contradictory duplicate event status rejects the entire
+snapshot: the coordinator retains its last successful data, and entities are
+marked unavailable. A later successful complete poll restores availability.
 
 Change detection runs after every poll and fires HA bus events for any
 additions, removals, or changes since the previous poll.
@@ -479,7 +481,7 @@ additions, removals, or changes since the previous poll.
 - **Members are discovered from events** — someone with no upcoming events is
   invisible to Spond's API, so they cannot be offered at setup. Re-run
   **Options → Manage tracked members** once their season starts.
-- **Fetch window** — only events starting within the window are fetched
+- **Fetch window** — events are requested by end time within the window
   (60 days by default, configurable). Events beyond it will not appear in the
   calendar.
 - **Unsent invitations are opt-in** — with the option off, events only become
@@ -519,11 +521,12 @@ event details, or task details. Review diagnostics before sharing.
 ## Troubleshooting
 
 - **No events appearing** — check HA logs (Settings → System → Logs) for
-  errors under the `spond_tracker` domain. The integration logs each poll.
+  errors under the `spond_tracker` domain. Poll details are available at debug level.
 - **Entities unavailable** — the coordinator marks all entities unavailable
-  when every configured account fails to fetch. Check credentials in Options.
-  The integration logs a warning when this happens and an info message when it
-  recovers.
+  when a complete consistent snapshot cannot be obtained. Check credentials,
+  connectivity, event windows and possible conflicting responses. The
+  integration logs availability transitions; after repeated failures it creates
+  a repair issue, which is cleared on recovery.
 - **Poll not running** — the poll interval is configurable in Options
   (Settings → Devices & Services → Spond Tracker → Configure).
 - **Member name collision** — see [Known limitations](#known-limitations).
@@ -532,16 +535,20 @@ event details, or task details. Review diagnostics before sharing.
 
 1. **Settings → Devices & Services → Spond Tracker**
 2. Click the three-dot menu → **Delete**
-3. Confirm. HA unloads all entities automatically.
+3. Confirm. HA unloads the integration's entities. Remove the HACS download
+   separately if desired and restart Home Assistant. Review automations,
+   dashboards and external exports referencing the old entities. Removing the
+   integration does not cancel events in Spond or delete copies already written
+   to external calendars.
 
 ## Development
 
-Requires **Python 3.13+** (the test suite targets HA 2026.x).
+Requires **Python 3.14** (the pinned HA test suite targets HA 2026.x).
 
 ```bash
 git clone https://github.com/fischmal/ha-spond-tracker.git
 cd ha-spond-tracker
-python3.13 -m venv .venv
+python3.14 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
 ```
@@ -551,8 +558,14 @@ Run the same checks CI runs:
 ```bash
 ruff check .
 ruff format --check .
-pytest
+pytest --cov=custom_components.spond_tracker --cov-report=term-missing
+mypy
 ```
+
+CI enforces at least 95% overall statement coverage and strict mypy checks
+for the pure helper and localization modules. The latter is an incremental
+scope, not a claim that the full integration or SDK is strictly typed. CI also
+validates HACS/Hassfest, translations, and known runtime dependency vulnerabilities.
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for commit conventions and the
 release workflow.
@@ -564,5 +577,7 @@ GPL-3.0 — see [LICENSE](./LICENSE). This project depends on
 license applies here.
 
 ## Acknowledgements
+
+This fork builds on the original [agjendem/ha-spond-tracker](https://github.com/agjendem/ha-spond-tracker). Fork-specific issues belong in [this repository](https://github.com/fischmal/ha-spond-tracker/issues), not upstream.
 
 Built on top of the unofficial [Olen/Spond](https://github.com/Olen/Spond) Python client.
