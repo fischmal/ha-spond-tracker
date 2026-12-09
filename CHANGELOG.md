@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.15.0](https://github.com/fischmal/ha-spond-tracker/compare/v0.14.0...v0.15.0) (in development)
+
+### Added
+- German translations for configuration, actions, sensor names, repair messages and calendar descriptions.
+- Additional regression tests for translations, account management, setup and migration, action dispatch and Recorder history.
+
+### Fixed
+- Reject credential updates for accounts that are not configured.
+- Preserve tracked members if discovery of any remaining account fails during account removal.
+- Align English source strings with the shipped English translation.
+
+### Privacy and storage
+- Reduce personal information in configuration-flow logs.
+- Exclude detailed task payloads from Recorder history, retaining live task attributes and numeric counts.
+
+Existing event status codes, unique-ID generation and export attribute names are unchanged.
+
 ## [0.14.0](https://github.com/fischmal/ha-spond-tracker/compare/v0.13.2...v0.14.0)
 
 ### Fixed
