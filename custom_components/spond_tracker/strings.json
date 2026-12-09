@@ -99,6 +99,10 @@
     }
   },
   "issues": {
+    "member_name_collision": {
+      "title": "Ambiguous tracked member names",
+      "description": "Multiple tracked people share a first-name key for the same event. Conflicting responses are shown as unknown and ambiguous task assignments are suppressed. Other events remain available. Distinguish the names in Spond or review tracked members; this issue clears after a complete poll without collisions."
+    },
     "cannot_connect": {
       "title": "Cannot connect to Spond",
       "description": "Spond Tracker has failed to connect to Spond for several consecutive polls. Check your internet connection or whether Spond is experiencing an outage. The issue will resolve automatically when connectivity is restored."
