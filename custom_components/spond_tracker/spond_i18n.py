@@ -7,6 +7,10 @@ The loader combines both for existing calendar consumers.
 
 import json
 from pathlib import Path
+from typing import TypeAlias, cast
+
+TranslationValue: TypeAlias = str | dict[str, "TranslationValue"]
+Translations: TypeAlias = dict[str, TranslationValue]
 
 TRANSLATIONS_DIR = Path(__file__).parent / "translations"
 
@@ -23,7 +27,7 @@ STATUS_EMOJI = {
 TASK_MARKER = "📋"
 
 
-def load_translations(strings_dir: Path, lang: str) -> tuple[dict, str]:
+def load_translations(strings_dir: Path, lang: str) -> tuple[Translations, str]:
     """Load the translations JSON for `lang` with fallback chain: lang → base → en."""
     if lang == "no":
         lang = "nb"
@@ -35,12 +39,14 @@ def load_translations(strings_dir: Path, lang: str) -> tuple[dict, str]:
     for code in chain:
         path = strings_dir / f"{code}.json"
         if path.exists():
-            data = json.loads(path.read_text(encoding="utf-8"))
+            data = cast(Translations, json.loads(path.read_text(encoding="utf-8")))
             calendar_dir = strings_dir.parent / "calendar_translations"
             calendar_path = calendar_dir / f"{code}.json"
             if not calendar_path.exists():
                 calendar_path = calendar_dir / "en.json"
             if calendar_path.exists():
-                data["calendar"] = json.loads(calendar_path.read_text(encoding="utf-8"))
+                data["calendar"] = cast(
+                    Translations, json.loads(calendar_path.read_text(encoding="utf-8"))
+                )
             return data, code
     return {}, "en"
