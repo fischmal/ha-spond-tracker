@@ -100,7 +100,9 @@ async def test_poll_records_timestamp(mock_spond_cls, hass):
 
 @patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
 async def test_auth_failure_raises_config_entry_auth_failed(mock_spond_cls, hass):
-    mock_spond_cls.return_value = _mock_spond_instance(error=AuthenticationError("credentials rejected"))
+    mock_spond_cls.return_value = _mock_spond_instance(
+        error=AuthenticationError("credentials rejected")
+    )
     coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
     coord.strings = {}
     with (
@@ -112,7 +114,9 @@ async def test_auth_failure_raises_config_entry_auth_failed(mock_spond_cls, hass
 
 @patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
 async def test_forbidden_also_raises_config_entry_auth_failed(mock_spond_cls, hass):
-    mock_spond_cls.return_value = _mock_spond_instance(error=ValueError("Request failed with status 403: forbidden"))
+    mock_spond_cls.return_value = _mock_spond_instance(
+        error=ValueError("Request failed with status 403: forbidden")
+    )
     coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
     coord.strings = {}
     with (
