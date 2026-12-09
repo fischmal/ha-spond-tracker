@@ -125,7 +125,7 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
             except CannotConnect:
                 errors["base"] = "cannot_connect"
             except Exception:
-                _LOGGER.exception("Unexpected error during Spond discovery")
+                _LOGGER.warning("Unexpected error during Spond discovery")
                 errors["base"] = "cannot_connect"
             else:
                 self._username = user_input[CONF_USERNAME]
@@ -148,9 +148,8 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_members(self, user_input: dict[str, Any] | None = None) -> dict:
         if not self._discovered_members:
             _LOGGER.warning(
-                "No on-behalf-of members found for %s; "
+                "No on-behalf-of members found; "
                 "make sure the account has upcoming events in Spond.",
-                self._username,
             )
             return self.async_create_entry(
                 title=f"Spond ({self._username})",
@@ -195,25 +194,28 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             username = user_input[CONF_USERNAME]
             password = user_input[CONF_PASSWORD]
-            try:
-                await _validate_and_discover(username, password)
-            except InvalidAuth:
-                errors["base"] = "invalid_auth"
-            except CannotConnect:
-                errors["base"] = "cannot_connect"
-            except Exception:
-                _LOGGER.exception("Unexpected error during reauth for %s", username)
-                errors["base"] = "cannot_connect"
+            if not any(acc[CONF_USERNAME] == username for acc in accounts):
+                errors["base"] = "unknown_account"
             else:
-                updated_accounts = [
-                    {**acc, CONF_PASSWORD: password} if acc[CONF_USERNAME] == username else acc
-                    for acc in accounts
-                ]
-                return self.async_update_reload_and_abort(
-                    entry,
-                    data={**entry.data, CONF_ACCOUNTS: updated_accounts},
-                    reason="reauth_successful",
-                )
+                try:
+                    await _validate_and_discover(username, password)
+                except InvalidAuth:
+                    errors["base"] = "invalid_auth"
+                except CannotConnect:
+                    errors["base"] = "cannot_connect"
+                except Exception:
+                    _LOGGER.warning("Unexpected error during Spond reauthentication")
+                    errors["base"] = "cannot_connect"
+                else:
+                    updated_accounts = [
+                        {**acc, CONF_PASSWORD: password} if acc[CONF_USERNAME] == username else acc
+                        for acc in accounts
+                    ]
+                    return self.async_update_reload_and_abort(
+                        entry,
+                        data={**entry.data, CONF_ACCOUNTS: updated_accounts},
+                        reason="reauth_successful",
+                    )
 
         default_username = accounts[0][CONF_USERNAME] if len(accounts) == 1 else ""
         account_list = "\n" + "\n".join(f"- {a[CONF_USERNAME]}" for a in accounts)
@@ -239,25 +241,28 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             username = user_input[CONF_USERNAME]
             password = user_input[CONF_PASSWORD]
-            try:
-                await _validate_and_discover(username, password)
-            except InvalidAuth:
-                errors["base"] = "invalid_auth"
-            except CannotConnect:
-                errors["base"] = "cannot_connect"
-            except Exception:
-                _LOGGER.exception("Unexpected error during reconfigure for %s", username)
-                errors["base"] = "cannot_connect"
+            if not any(acc[CONF_USERNAME] == username for acc in accounts):
+                errors["base"] = "unknown_account"
             else:
-                updated_accounts = [
-                    {**acc, CONF_PASSWORD: password} if acc[CONF_USERNAME] == username else acc
-                    for acc in accounts
-                ]
-                return self.async_update_reload_and_abort(
-                    entry,
-                    data={**entry.data, CONF_ACCOUNTS: updated_accounts},
-                    reason="reconfigure_successful",
-                )
+                try:
+                    await _validate_and_discover(username, password)
+                except InvalidAuth:
+                    errors["base"] = "invalid_auth"
+                except CannotConnect:
+                    errors["base"] = "cannot_connect"
+                except Exception:
+                    _LOGGER.warning("Unexpected error during Spond reconfiguration")
+                    errors["base"] = "cannot_connect"
+                else:
+                    updated_accounts = [
+                        {**acc, CONF_PASSWORD: password} if acc[CONF_USERNAME] == username else acc
+                        for acc in accounts
+                    ]
+                    return self.async_update_reload_and_abort(
+                        entry,
+                        data={**entry.data, CONF_ACCOUNTS: updated_accounts},
+                        reason="reconfigure_successful",
+                    )
 
         default_username = accounts[0][CONF_USERNAME] if len(accounts) == 1 else vol.UNDEFINED
         username_field: Any = (
@@ -380,7 +385,7 @@ class SpondTrackerOptionsFlow(OptionsFlow):
             except CannotConnect:
                 errors["base"] = "cannot_connect"
             except Exception:
-                _LOGGER.exception("Unexpected error adding Spond account %s", new_username)
+                _LOGGER.warning("Unexpected error adding Spond account")
                 errors["base"] = "cannot_connect"
             else:
                 existing_canonicals = {
@@ -421,9 +426,8 @@ class SpondTrackerOptionsFlow(OptionsFlow):
                 },
             )
             _LOGGER.info(
-                "Added Spond account %s; new members: %s",
-                self._new_account.get(CONF_USERNAME),
-                [m["canonical"] for m in selected],
+                "Added Spond account; new members: %d",
+                len(selected),
             )
             return self.async_create_entry(title="", data=self._pending_options)
 
@@ -460,8 +464,7 @@ class SpondTrackerOptionsFlow(OptionsFlow):
                 found = await _validate_and_discover(acc[CONF_USERNAME], acc[CONF_PASSWORD])
             except Exception:
                 _LOGGER.warning(
-                    "Could not fetch members from %s while managing tracked members",
-                    acc[CONF_USERNAME],
+                    "Could not fetch members from a Spond account while managing members",
                 )
                 continue
             any_fetch_ok = True
@@ -495,9 +498,9 @@ class SpondTrackerOptionsFlow(OptionsFlow):
                 data={**self.config_entry.data, CONF_MEMBERS: selected},
             )
             _LOGGER.info(
-                "Tracked Spond members updated: %s (no longer tracked: %s)",
-                [m["canonical"] for m in selected],
-                dropped,
+                "Tracked Spond members updated: %d (no longer tracked: %d)",
+                len(selected),
+                len(dropped),
             )
             return self.async_create_entry(title="", data=self._pending_options)
 
@@ -532,19 +535,18 @@ class SpondTrackerOptionsFlow(OptionsFlow):
 
             current_members = list(self.config_entry.data.get(CONF_MEMBERS, []))
             remaining_canonicals: set[str] = set()
-            any_fetch_ok = False
+            all_fetch_ok = bool(remaining)
             for acc in remaining:
                 try:
                     fetched = await _validate_and_discover(acc[CONF_USERNAME], acc[CONF_PASSWORD])
                     remaining_canonicals.update(m["canonical"] for m in fetched)
-                    any_fetch_ok = True
                 except Exception:
+                    all_fetch_ok = False
                     _LOGGER.warning(
-                        "Could not fetch members from %s during account removal; keeping existing members",
-                        acc[CONF_USERNAME],
+                        "Could not fetch members during account removal; keeping existing members"
                     )
 
-            if any_fetch_ok:
+            if all_fetch_ok:
                 kept = [m for m in current_members if m["canonical"] in remaining_canonicals]
                 removed_names = [
                     m["canonical"]
@@ -563,9 +565,8 @@ class SpondTrackerOptionsFlow(OptionsFlow):
             _remove_member_registry_entries(self.hass, self.config_entry, removed_names)
 
             _LOGGER.info(
-                "Removed Spond account %s; removed members: %s",
-                to_remove,
-                removed_names,
+                "Removed Spond account; removed members: %d",
+                len(removed_names),
             )
             return self.async_create_entry(title="", data=self._pending_options)
 
