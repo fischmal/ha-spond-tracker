@@ -90,7 +90,7 @@ jobs:
       - name: Install dev dependencies
         run: pip install -r requirements-dev.txt
       - name: pytest
-        run: pytest --cov=custom_components.spond_tracker --cov-report=term-missing
+        run: pytest --cov=custom_components.spond_tracker --cov-report=term-missing --cov-fail-under=95
 
   hassfest:
     name: Hassfest
@@ -126,3 +126,20 @@ jobs:
         uses: pypa/gh-action-pip-audit@1220774d901786e6f652ae159f7b6bc8fea6d266 # v1.1.0
         with:
           inputs: runtime-requirements.txt
+
+
+  typing:
+    name: Strict typing (initial scope)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7.0.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install type checker
+        run: pip install mypy==1.19.1
+      - name: Strictly check localization and constants
+        run: |
+          mypy --strict --follow-imports=skip \
+            custom_components/spond_tracker/spond_i18n.py \
+            custom_components/spond_tracker/const.py
