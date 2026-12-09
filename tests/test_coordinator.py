@@ -501,3 +501,77 @@ async def test_poll_logs_do_not_include_credentials_or_response_body(mock_spond_
     assert not coord.last_update_success
     assert "sensitive-response-body" not in caplog.text
     assert "user@example.com" not in caplog.text
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_conflicting_account_responses_preserve_last_good_snapshot(
+    mock_spond_cls, hass, reverse
+):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            CONF_ACCOUNTS: [
+                *MOCK_ACCOUNTS,
+                {CONF_USERNAME: "other@example.com", CONF_PASSWORD: "other-secret"},
+            ],
+            CONF_MEMBERS: MOCK_MEMBERS,
+        },
+        options={},
+    )
+    entry.add_to_hass(hass)
+    coord = SpondDataUpdateCoordinator(hass, entry)
+    accepted = _practice_event()
+    declined = {**accepted, "responses": {"declinedIds": ["m1"]}}
+    mock_spond_cls.side_effect = [
+        _mock_spond_instance(events=[accepted]),
+        _mock_spond_instance(events=[accepted]),
+    ]
+    await _do_refresh(coord)
+    previous = coord.data
+    fingerprints = dict(coord._previous_fingerprints)
+    changes = []
+    hass.bus.async_listen("spond_event_changed", changes.append)
+    pair = [accepted, declined]
+    if reverse:
+        pair.reverse()
+    mock_spond_cls.side_effect = [_mock_spond_instance(events=[event]) for event in pair]
+    await _do_refresh(coord)
+    await hass.async_block_till_done()
+    assert not coord.last_update_success
+    assert coord.data is previous
+    assert coord._previous_fingerprints == fingerprints
+    assert previous.events["alice"][0]["status"] == "accepted"
+    assert not changes
+
+    mock_spond_cls.side_effect = [
+        _mock_spond_instance(events=[declined]),
+        _mock_spond_instance(events=[declined]),
+    ]
+    await _do_refresh(coord)
+    await hass.async_block_till_done()
+    assert coord.last_update_success
+    assert coord.data.events["alice"][0]["status"] == "declined"
+    assert len(changes) == 1
+    assert changes[0].data["status"] == "declined"
+
+
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_cancelled_event_emits_change_and_cancelled_notifications(mock_spond_cls, hass):
+    coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    original = _practice_event()
+    mock_spond_cls.return_value = _mock_spond_instance(events=[original])
+    await _do_refresh(coord)
+    changes = []
+    cancellations = []
+    hass.bus.async_listen("spond_event_changed", changes.append)
+    hass.bus.async_listen("spond_event_cancelled", cancellations.append)
+    mock_spond_cls.return_value = _mock_spond_instance(events=[{**original, "cancelled": True}])
+    await _do_refresh(coord)
+    await hass.async_block_till_done()
+    assert coord.last_update_success
+    assert coord.data.events["alice"][0]["status"] == "cancelled"
+    assert len(changes) == 1
+    assert "status" in changes[0].data["changed_fields"]
+    assert len(cancellations) == 1
+    assert cancellations[0].data["uid"] == original["id"]
