@@ -15,12 +15,12 @@ blueprint:
     Pair this with the per-member calendar created by Spond Tracker
     (e.g. `calendar.spond_alice`).
   domain: automation
-  source_url: https://github.com/agjendem/ha-spond-tracker/blob/main/blueprints/automation/spond_task_reminder.yaml
+  source_url: https://github.com/fischmal/ha-spond-tracker/blob/main/blueprints/automation/spond_task_reminder.yaml
   input:
     calendar_entity:
       name: Member calendar
       description: >
-        The `local_calendar` entity that Spond Tracker writes to for
+        The native calendar entity provided by Spond Tracker for
         this member (e.g. `calendar.spond_alice`).
       selector:
         entity:

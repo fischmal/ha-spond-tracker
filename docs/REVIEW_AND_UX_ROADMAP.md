@@ -42,3 +42,21 @@ Existing entities, state units, event UIDs, export keys and technical statuses r
 2. Independent review, triage findings. Fix confirmed critical/high release blockers and retest.
 3. Publish v0.15.0 with concise HACS release notes; install and verify existing entities, export, Recorder, manual refresh, and downstream calendar behavior.
 4. Develop and validate v0.16.0 UX/observability and remaining non-blocking review improvements.
+
+## Post-review implementation sequence (December 2026)
+
+PR #10 combines R-01, R-03/R-04 and R-08 release fixes; R-05 warning and R-07 export contract are documented. PR #11 completes documentation (R-17), release checks and synthetic export-state testing. Actual HA 2026.12 and downstream validation remain pending.
+
+| Block | Findings / scope |
+| --- | --- |
+| Identity and entry isolation | R-02, R-05, R-06, R-13, R-14; explicit removal, stable IDs and migration |
+| API client and lifecycle | R-09, R-15, R-19; owned session, token reuse, real SDK tests |
+| Diagnostics and native configuration | UX01–UX04, UX06, UX07; per-entry repairs, status and freshness |
+| Contracts, performance and quality | R-10–R-12, R-15–R-21, T1–T5; preserve last_updated semantics, review migration, CI matrix and branch coverage |
+| Native dashboards | UX05; compact next-event card, filtered event list, tasks and status examples |
+
+H-1–H-4 remain hypotheses, not confirmed defects. Assess findings and effort before implementation; do not silently change existing event IDs, status semantics or export freshness.
+
+### Optional separate frontend project
+
+Plan a separate `spond-tracker-card` HACS dashboard repository after the integration's 0.16.0 entity contracts are stable. Start with compact next event, meetup, RSVP, optional GPS navigation, status filters and accessible mobile layout, using only HA-provided data. No independent Spond credentials, network polling or mandatory frontend dependency. Consider a visual editor and task/status views after the basic card works. Native Lovelace examples remain supported without installing it. This is a roadmap, not an implemented card.

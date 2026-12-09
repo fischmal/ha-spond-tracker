@@ -135,7 +135,7 @@ PR #7 merged: 432 tests passed, all six CI jobs passed (including runtime depend
 
 The official [test coverage rule](https://contributors.home-assistant.io/core/quality-scale/test-coverage/) requires >95% in **every** module, not just overall. [Bronze config flow rule](https://contributors.home-assistant.io/core/quality-scale/config-flow-test-coverage/) requires 100% and recovery tests. The finalization branch adds an overall 95% floor, account recovery/device lifecycle tests and strict mypy scoped to two pure modules. Typed SDK boundary records remain dictionaries at runtime; raw heterogeneous JSON explicitly uses Any. The [Platinum typing rule](https://contributors.home-assistant.io/core/quality-scale/strict-typing/) additionally requires a typed dependency and full integration checking; it is not met by this scoped implementation.
 
-The 54-rule matrix above is an updated evidence inventory, not a certification. CI, independent review and actual 0.15.0 installation checks remain release gates. See [review and UX roadmap](REVIEW_AND_UX_ROADMAP.md).
+The 54-rule matrix above records the earlier evidence inventory, not a certification. Independent review was completed after PR #9; see the subsequent release-block evidence below. See [review and UX roadmap](REVIEW_AND_UX_ROADMAP.md).
 
 ## 0.15.0 — finalization verified (PR #8)
 
@@ -143,3 +143,14 @@ The 54-rule matrix above is an updated evidence inventory, not a certification. 
 - Strict mypy passed for spond_helpers.py and spond_i18n.py. Full HA-facing and SDK typing, branch coverage and independent behavioral review are still open. No official tier is claimed.
 - Regression test verifies malformed task names do not break deterministic fingerprints. No new runtime changes in the review-only PR.
 - CI evidence: https://github.com/fischmal/ha-spond-tracker/actions/jobs/148180500885 (pytest job ID 148180500885). See the [independent review handoff](CLAUDE_REVIEW.md) and [v0.16.0 roadmap](REVIEW_AND_UX_ROADMAP.md). Freeze the final merged candidate commit before review; release and installation remain pending.
+
+## 0.15.0 — independent review and release fixes (PR #10)
+
+- Independent review examined main commit 48e1bd5a0e59ec35abbbc9e4b36dd7ce7ab881f7. Reviewer reported 436 tests, 98.49% statement and 97.70% branch-inclusive coverage, with 87 full-package strict typing errors. These measurements refer to the reviewed pre-fix commit, not the current candidate.
+- PR #10 merged at 3b69690deaaa2192360fac26e63364c62eb58c68. Verified all seven CI checks, 441 tests and 1150/1169 statements (98.37%). All ten measured modules exceed 95%; calendar and config flow have 100% statement coverage. Pytest job 148211809500.
+- R-01: member-ID-aware RSVP collision handling, per-entry localized repair and suppression of ambiguous task assignments. Same-member conflicts still fail closed.
+- R-03/R-04: three consecutive classified auth failures for any account trigger reauth; transient SDK misclassification remains possible.
+- R-08: explicit 60-second API timeout per operation/account.
+- R-05: bounded-discovery removal warning documented; structural fix remains open.
+- R-07/R-16: installed HA/export validation remains a release gate; synthetic HA state-transition tests do not prove external Google Sheets/Calendar behavior. R-17: documentation and blueprint corrections in release-readiness PR.
+- Remaining review findings, integration-wide typing and UX improvements are tracked in REVIEW_AND_UX_ROADMAP.md. No official quality tier claimed.

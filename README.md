@@ -208,24 +208,27 @@ and every requested window. Malformed or truncated responses and request
 failures leave the last successful coordinator snapshot intact, mark entities
 unavailable, and do not emit removal events from partial data. Export
 automations must check entity availability, the presence of `all_events`, and
-  the `last_updated` timestamp. HA removes these attributes when the sensor is
-  unavailable; abort the export rather than replacing missing data with an
-  empty list. A valid empty list from a successful poll is different.
-  Requests are bounded to 60 seconds per account, discovery or task response.
-  Reauthentication is requested after three consecutive classified auth
-  failures for any account; a successful or non-auth failure resets that
-  account's counter. The unofficial SDK cannot always distinguish transient
-  token-less login responses from incorrect credentials.
+the `last_updated` timestamp. HA removes these attributes when the sensor is
+unavailable; abort the export rather than replacing missing data with an
+empty list. A valid empty list from a successful poll is different.
+Requests are bounded to 60 seconds per account, discovery or task response.
+Reauthentication is requested after three consecutive classified auth
+failures for any account; a successful or non-auth failure resets that
+account's counter. The unofficial SDK cannot always distinguish transient
+token-less login responses from incorrect credentials.
 A manual Home Assistant `homeassistant.update_entity` action requests a refresh
 through the coordinator and may be debounced; exporting to an external system
 does not itself refresh Spond. A later successful poll restores availability.
-Conflicting response statuses for the same member and event (across accounts
+Conflicting response statuses for the same member ID and event (across accounts
 or overlapping fetch windows) also reject the entire poll. No arbitrary RSVP
-is published and no cancellation is inferred. Repeated conflicts require
+is published and no cancellation is inferred. Distinct member IDs sharing a
+first-name key are handled as described in Known limitations. Repeated conflicts require
 checking the account configuration or Spond data. Calendar entries with
 missing, malformed, timezone-less or non-increasing start/end timestamps
 are omitted from the HA calendar view; the live export data remains available.
-See [Recorder / history](#recorder--history) for storage considerations.
+See [Recorder / history](#recorder--history) for storage considerations and
+[release readiness](docs/RELEASE_READINESS_0.15.0.md) for a safe external export
+example and validation checklist.
 
 Tasks on an event whose invitation is still unsent carry `invited: false` and
 `invite_time`, and their calendar entry is parenthesised the same way.
@@ -237,7 +240,7 @@ A task's `status` is `accepted`, `unanswered`, or `declined` — Spond asks name
 | Event | Fired when | Key fields |
 |-------|-----------|------------|
 | `spond_event_added` | New event appears between polls | `member`, `title`, `start`, `status`, `uid` |
-| `spond_event_removed` | Event disappears | `member`, `title`, `start`, `uid` |
+| `spond_event_removed` | Event disappears from the fetched/filtered snapshot; not a cancellation | `member`, `title`, `start`, `uid` |
 | `spond_event_changed` | Field changed (title, time, location, status) | `member`, `title`, `start`, `changed_fields`, `uid` |
 | `spond_event_cancelled` | Event flipped to cancelled | `member`, `title`, `start`, `location`, `uid` |
 | `spond_task_assigned` | New task assigned to member | `member`, `title`, `start`, `task`, `status`, `uid` |
@@ -347,7 +350,7 @@ fires HA bus events between polls for all of these:
 | `spond_event_added` | New training/match/event discovered |
 | `spond_event_changed` | Title, time, location, or status changed |
 | `spond_event_cancelled` | Event flipped to cancelled |
-| `spond_event_removed` | Event disappeared entirely |
+| `spond_event_removed` | Event disappeared from the snapshot; not a cancellation |
 | `spond_task_assigned` | A duty/task assigned to the member |
 
 The four importable blueprints in this repo cover the most common
