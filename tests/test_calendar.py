@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
+import pytest
 from homeassistant.util import dt as dt_util
 
 from custom_components.spond_tracker.calendar import SpondCalendarEntity
@@ -322,3 +323,133 @@ async def test_task_on_an_announced_event_is_not_flagged():
     cal = SpondCalendarEntity(_make_coordinator([], [task]), MEMBER)
     events = await cal.async_get_events(None, NOW, NEXT_WEEK)
     assert "🕗" not in events[0].summary
+
+
+@pytest.mark.parametrize(
+    "start,end",
+    [
+        (None, LATER.isoformat()),
+        (123, LATER.isoformat()),
+        ("bad", LATER.isoformat()),
+        (FUTURE.replace(tzinfo=None).isoformat(), LATER.isoformat()),
+        (FUTURE.isoformat(), None),
+        (FUTURE.isoformat(), FUTURE.isoformat()),
+        (LATER.isoformat(), FUTURE.isoformat()),
+    ],
+)
+async def test_malformed_event_and_task_times_are_skipped(start, end):
+    event = _event("invalid", "Invalid", FUTURE, LATER)
+    task = _task("invalid-task", "Invalid task", "Training", FUTURE, LATER)
+    event.update(start=start, end=end)
+    task.update(start=start, end=end)
+    valid = _event("valid", "Training", NEXT_WEEK, NEXT_WEEK_END)
+    cal = SpondCalendarEntity(_make_coordinator([event, valid], [task]), MEMBER)
+    assert cal.event.summary == "✅ Training"
+    result = await cal.async_get_events(None, NOW, NEXT_WEEK_END + timedelta(hours=1))
+    assert len(result) == 1
+    assert result[0].summary == "✅ Training"
+
+
+async def test_calendar_range_excludes_boundary_and_cancelled_tasks():
+    events = [
+        _event("before", "Before", PAST, NOW),
+        _event("after", "After", NEXT_WEEK, NEXT_WEEK_END),
+        _event("overlap", "Overlap", PAST, FUTURE),
+    ]
+    tasks = [
+        _task("before", "Before", "Training", PAST, NOW),
+        _task("after", "After", "Training", NEXT_WEEK, NEXT_WEEK_END),
+        {
+            **_task("cancelled", "Cancelled", "Training", FUTURE, LATER),
+            "cancelled": True,
+        },
+        _task("active", "Active", "Training", FUTURE, LATER, status="accepted"),
+    ]
+    cal = SpondCalendarEntity(_make_coordinator(events, tasks), MEMBER)
+    result = await cal.async_get_events(None, NOW, NEXT_WEEK)
+    assert len(result) == 2
+    assert "Overlap" in result[0].summary
+    assert "Active" in result[1].summary
+
+
+def test_event_in_past_or_declined_has_no_next_event():
+    events = [
+        _event("past", "Past", PAST - timedelta(hours=1), PAST),
+        _event("declined", "Declined", FUTURE, LATER, status="declined"),
+    ]
+    assert SpondCalendarEntity(_make_coordinator(events), MEMBER).event is None
+
+
+def test_event_description_with_task_details_and_bad_optional_times():
+    event = _event("e1", "Training", FUTURE, LATER, address="Example street")
+    event.update(
+        meetup="invalid",
+        invite_time="2026-06-05T08:00:00",
+        my_tasks=[
+            {
+                "name": "Drive",
+                "status": "unanswered",
+                "required": 2,
+                "assigned_count": 1,
+                "co_assignees": ["Example member"],
+            },
+            {"name": "Bring water", "status": "accepted"},
+        ],
+        all_tasks=[
+            {
+                "name": "Drive",
+                "assigned": ["Example member"],
+                "required": 2,
+                "is_open": True,
+                "adults_only": True,
+            },
+            {"name": "Bring water", "assigned": ["Example member"], "required": 0},
+        ],
+    )
+    cal = SpondCalendarEntity(_make_coordinator([event]), MEMBER)
+    desc = cal.event.description
+    for part in (
+        "Address: Example street",
+        "My tasks:",
+        "All tasks:",
+        "Drive (1/2 signed up)",
+        "with: Example member",
+        "Drive [1/2 — OPEN] (adults only)",
+        "Bring water [1 signed up]",
+    ):
+        assert part in desc
+    assert "Meet-up" not in desc
+    assert "Invitation goes out" not in desc
+
+
+def test_task_description_has_details_and_stable_uid():
+    task = _task("t1", "Drive", "Training", FUTURE, LATER, status="accepted")
+    task.update(
+        required=2,
+        assigned_count=1,
+        co_assignees=["Example member"],
+        location="Field",
+        address="Example street",
+        cancelled=True,
+    )
+    cal = SpondCalendarEntity(_make_coordinator(tasks=[task]), MEMBER)
+    result = cal._to_task_calendar_event(task)
+    for part in (
+        "Signed up: 1/2",
+        "With: Example member",
+        "Location: Field",
+        "Address: Example street",
+        "Main event is CANCELLED",
+    ):
+        assert part in result.description
+    assert cal._to_task_calendar_event(task).uid == result.uid
+
+
+def test_missing_or_invalid_translation_returns_key():
+    coord = _make_coordinator()
+    coord.strings = {"calendar": {"invalid": 123, "format": "Hello {name}"}}
+    cal = SpondCalendarEntity(coord, MEMBER)
+    assert cal._t("missing") == "missing"
+    assert cal._t("calendar.invalid") == "calendar.invalid"
+    assert cal._t("calendar.invalid.child") == "calendar.invalid.child"
+    assert cal._t("calendar.format", name="Alice") == "Hello Alice"

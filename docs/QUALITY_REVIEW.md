@@ -111,11 +111,18 @@ These fixes require a new CI run and an installed integration smoke test before 
 - 364 passing tests; five CI checks passed on the release PR; statement coverage 970/1101 (88.1%).
 - Installed on HA 2026.12.0: existing event sensor ID, 17 fetched events, 16 GPS pairs, no unknown statuses, successful manual refresh and aggregate-only diagnostic data confirmed. Downstream export and prolonged failure/Recorder monitoring were not independently verified.
 
-## 0.15.0 — first development block (verification pending)
+## 0.15.0 — first development block (CI verified, installation pending)
 
 - German UI and runtime calendar translations, language fallback, complete key and placeholder checks.
 - Account identity validation before credential updates; preserve members after partial discovery during account removal. Reduce personal information in configuration-flow logs.
 - Exclude task details from Recorder history while preserving live attributes. Add real in-memory Recorder history test for both sensors and payloads above 16 KiB, alongside existing unit-level tests.
 - Expand configuration flow, SDK response, migration and HA service-routing tests. Sync source strings with shipped English translations.
-- Release notes and user documentation updated. CI must validate this evidence; do not claim a new coverage percentage before a measured run.
+- Release notes and user documentation updated. PR #6: all five checks passed; 411 tests, 1032/1106 statements covered (93.3%). The real Recorder history test passed in CI. Installation testing is still pending.
 - Still open: conservative conflict resolution for contradictory RSVP values across accounts, full typing strategy, dependency/security audit, coverage gaps, full Quality Scale reassessment and independent review. Finish these before deciding the final release scope.
+
+## 0.15.0 — second development block (CI pending)
+
+- Event response conflicts: reject the entire poll when duplicate exported event records disagree on RSVP status, independent of fetch/account order; retain last successful data and suppress changes until recovery. This deliberately sacrifices temporary availability to protect downstream cancellation logic. Task-only records filtered from the calendar are not compared. First-name identity collisions remain a documented limitation; task response deduplication is not redesigned.
+- Calendar presentation: reject malformed, naive or non-increasing timestamps before range comparisons; ignore malformed optional meet-up and invitation times. Raw live export attributes are not modified by the calendar presentation layer. Add tests for date boundaries, task descriptions, translation fallback, conflict recovery and cancellation notifications.
+- Dependency audit: existing Dependabot configuration retained. CI now extracts actual runtime requirements from manifest.json and audits the resolved dependency tree with PyPA pip-audit (official action pinned to a commit). The resolved standalone environment may differ from dependencies provided by Home Assistant; this is not a full HA environment or source-code security audit.
+- Still pending: measured coverage after this block, strict typing across the integration, remaining rule-by-rule verification, independent review and installed integration tests. No official quality tier claimed.

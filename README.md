@@ -211,6 +211,12 @@ automations should check entity availability and the `last_updated` timestamp.
 A manual Home Assistant `homeassistant.update_entity` action requests a refresh
 through the coordinator and may be debounced; exporting to an external system
 does not itself refresh Spond. A later successful poll restores availability.
+Conflicting response statuses for the same member and event (across accounts
+or overlapping fetch windows) also reject the entire poll. No arbitrary RSVP
+is published and no cancellation is inferred. Repeated conflicts require
+checking the account configuration or Spond data. Calendar entries with
+missing, malformed, timezone-less or non-increasing start/end timestamps
+are omitted from the HA calendar view; the live export data remains available.
 See [Recorder / history](#recorder--history) for storage considerations.
 
 Tasks on an event whose invitation is still unsent carry `invited: false` and

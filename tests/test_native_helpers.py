@@ -1135,3 +1135,33 @@ def test_calendar_export_zero_coordinates_are_valid():
     ev["location"] = {"latitude": 0, "longitude": 0}
     process_raw_events([ev], cn, su, epm, tpm)
     assert epm["alice"][0]["location_raw"] == {"latitude": 0, "longitude": 0}
+
+
+@pytest.mark.parametrize(
+    "first,second",
+    [
+        ("accepted", "declined"),
+        ("declined", "accepted"),
+        ("unanswered", "declined"),
+        ("declined", "unanswered"),
+        ("accepted", "waitinglist"),
+    ],
+)
+def test_conflicting_account_responses_are_rejected(first, second):
+    cn, su, epm, tpm = _fresh_state("alice")
+    first_event = _make_event("same", "m1", "Alice", response=first)
+    second_event = _make_event("same", "m1", "Alice", response=second)
+    process_raw_events([first_event], cn, su, epm, tpm)
+    with pytest.raises(_mod.ConflictingEventStatusError):
+        process_raw_events([second_event], cn, su, epm, tpm)
+    assert len(epm["alice"]) == 1
+    assert epm["alice"][0]["status"] == first
+
+
+def test_conflicting_cancellation_is_rejected():
+    cn, su, epm, tpm = _fresh_state("alice")
+    active = _make_event("same", "m1", "Alice")
+    cancelled = _make_event("same", "m1", "Alice", cancelled=True)
+    process_raw_events([active], cn, su, epm, tpm)
+    with pytest.raises(_mod.ConflictingEventStatusError):
+        process_raw_events([cancelled], cn, su, epm, tpm)
