@@ -99,6 +99,10 @@
     }
   },
   "issues": {
+    "member_name_collision": {
+      "title": "Mehrdeutige Namen verfolgter Mitglieder",
+      "description": "Mehrere verfolgte Personen haben beim selben Termin denselben Vornamensschlüssel. Widersprüchliche Antworten werden als unbekannt angezeigt, mehrdeutige Aufgaben unterdrückt. Andere Termine bleiben verfügbar. Unterscheide die Namen in Spond oder prüfe die verfolgten Mitglieder. Die Meldung verschwindet nach einem vollständigen Abruf ohne Kollisionen."
+    },
     "cannot_connect": {
       "title": "Verbindung zu Spond fehlgeschlagen",
       "description": "Spond Tracker konnte bei mehreren aufeinanderfolgenden Abfragen keine vollständigen Daten abrufen. Prüfe die Internetverbindung, den Abfragezeitraum und ob eine Störung bei Spond vorliegt. Die Meldung wird nach einer erfolgreichen Abfrage automatisch geschlossen."

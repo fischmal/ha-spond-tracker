@@ -11,6 +11,8 @@ CONF_MEMBERS = "members"
 CONF_POLL_INTERVAL = "poll_interval"
 
 DEFAULT_POLL_INTERVAL = 30  # minutes
+API_TIMEOUT_SECONDS = 60
+AUTH_FAILURE_THRESHOLD = 3
 
 # Measured on live data: 96% of invitations go out between 09:00 and 21:00, and
 # no event starts between 22:00 and 08:00. Polling through the small hours costs

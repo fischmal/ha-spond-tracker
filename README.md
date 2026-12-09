@@ -207,7 +207,15 @@ A successful poll requires a complete response from every configured account
 and every requested window. Malformed or truncated responses and request
 failures leave the last successful coordinator snapshot intact, mark entities
 unavailable, and do not emit removal events from partial data. Export
-automations should check entity availability and the `last_updated` timestamp.
+automations must check entity availability, the presence of `all_events`, and
+  the `last_updated` timestamp. HA removes these attributes when the sensor is
+  unavailable; abort the export rather than replacing missing data with an
+  empty list. A valid empty list from a successful poll is different.
+  Requests are bounded to 60 seconds per account, discovery or task response.
+  Reauthentication is requested after three consecutive classified auth
+  failures for any account; a successful or non-auth failure resets that
+  account's counter. The unofficial SDK cannot always distinguish transient
+  token-less login responses from incorrect credentials.
 A manual Home Assistant `homeassistant.update_entity` action requests a refresh
 through the coordinator and may be debounced; exporting to an external system
 does not itself refresh Spond. A later successful poll restores availability.
@@ -475,9 +483,14 @@ additions, removals, or changes since the previous poll.
 - **Same first name across your own tracked members** — the first token of
   the Spond first name (lowercased) is the key that groups one person across
   groups and accounts, so two *tracked* people sharing a first name would
-  collapse into one. Strangers are unaffected: everyone else is matched by
-  member id, so three people called Alice in one group cannot take each
-  other's tasks.
+  collapse into one. If distinct own member IDs for the same event collide,
+  differing RSVP values become `unknown`, ambiguous personal task assignments
+  are suppressed, and a per-entry repair issue explains the limitation.
+  Other events remain available. Contradictory responses for the same member
+  ID still reject the complete poll. Strangers are matched by member ID.
+- **Account removal** — discovery of remaining accounts is bounded; members
+  with no discoverable events may be removed along with their HA entities.
+  Review tracked members before removing an account.
 - **Members are discovered from events** — someone with no upcoming events is
   invisible to Spond's API, so they cannot be offered at setup. Re-run
   **Options → Manage tracked members** once their season starts.

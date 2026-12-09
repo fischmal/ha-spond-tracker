@@ -99,6 +99,10 @@
     }
   },
   "issues": {
+    "member_name_collision": {
+      "title": "Tvetydige navn på fulgte medlemmer",
+      "description": "Flere fulgte personer har samme fornavnsnøkkel for samme arrangement. Motstridende svar vises som ukjent, og tvetydige oppgaver skjules. Andre arrangementer forblir tilgjengelige. Skill navnene i Spond eller kontroller fulgte medlemmer. Saken lukkes etter en fullstendig avspørring uten kollisjoner."
+    },
     "cannot_connect": {
       "title": "Kan ikke koble til Spond",
       "description": "Spond Tracker har mislyktes med å koble til Spond i flere påfølgende avspørringer. Sjekk internettforbindelsen eller om Spond opplever driftsproblemer. Saken løses automatisk når tilkoblingen gjenopprettes."

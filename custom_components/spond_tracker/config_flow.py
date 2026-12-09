@@ -1,5 +1,6 @@
 """Config flow for Spond Tracker."""
 
+import asyncio
 import contextlib
 import logging
 from datetime import UTC, datetime, timedelta
@@ -16,6 +17,7 @@ from spond import spond as spond_lib
 
 from .api_errors import is_auth_error
 from .const import (
+    API_TIMEOUT_SECONDS,
     CONF_ACCOUNTS,
     CONF_EVENT_WINDOW_DAYS,
     CONF_INCLUDE_UNINVITED,
@@ -58,12 +60,13 @@ async def _validate_and_discover(username: str, password: str) -> list[dict]:
     """
     s = spond_lib.Spond(username=username, password=password)
     try:
-        now = datetime.now(UTC)
-        events = await s.get_events(
-            min_end=now,
-            max_end=now + timedelta(days=90),
-            max_events=50,
-        )
+        async with asyncio.timeout(API_TIMEOUT_SECONDS):
+            now = datetime.now(UTC)
+            events = await s.get_events(
+                min_end=now,
+                max_end=now + timedelta(days=90),
+                max_events=50,
+            )
     except Exception as exc:
         if is_auth_error(exc):
             raise InvalidAuth("Spond authentication failed") from None
