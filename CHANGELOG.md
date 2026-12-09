@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Typed normalized event, task and member records; additional account recovery and action lifecycle tests.
 
 ### Fixed
+- Quarantine ambiguous member-name RSVP collisions rather than reject unrelated events; report a localized per-entry repair issue.
+- Retry classified authentication failures before reauthentication, including failures of secondary accounts.
+- Bound account polling, discovery and task responses to 60 seconds.
 - Reject credential updates for accounts that are not configured.
 - Preserve tracked members if discovery of any remaining account fails during account removal.
 - Align English source strings with the shipped English translation.
