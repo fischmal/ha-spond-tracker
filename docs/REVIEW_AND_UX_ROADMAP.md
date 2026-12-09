@@ -2,7 +2,7 @@
 
 ## Review gate for v0.15.0
 
-After the finalization PR has passed all CI checks and been merged, review the exact main commit before publishing the v0.15.0 release. Use the complete source, tests, manifest, CI workflows, changelog, quality matrix and pinned Spond SDK version. Provide only synthetic test data; do not share real account credentials, member names, calendars, diagnostics containing system details or private HA configuration. The PR #7 baseline is 432 tests, 97.48% total statement coverage and six successful CI jobs. Re-measure after finalization. No official HA quality tier is claimed.
+After the finalization PR has passed all CI checks and been merged, review the exact main commit before publishing the v0.15.0 release. Use the complete source, tests, manifest, CI workflows, changelog, quality matrix and pinned Spond SDK version. Provide only synthetic test data; do not share real account credentials, member names, calendars, diagnostics containing system details or private HA configuration. The verified PR #8 baseline is 436 tests, 98.49% statement coverage (1111/1128), every measured module above 95%, and seven successful CI jobs. Strict mypy covers helpers and localization; see [review handoff](CLAUDE_REVIEW.md) for the standalone review prompt. No official HA quality tier is claimed.
 
 ### Independent review brief (Claude or another independent reviewer)
 

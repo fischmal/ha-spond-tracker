@@ -1,6 +1,6 @@
 # Quality review and development roadmap
 
-Baseline: fork v0.13.2, commit `3fb4831c6f9ede695ee82ecb567e6489a96c782e`. Initial inventory, 2026-12-08; matrix reassessed on 2026-12-09 using the PR #7 CI baseline and the finalization branch (pending checks). This is a voluntary review of a custom integration, not an official Home Assistant certification or a completed compliance audit. The [54 rules](https://contributors.home-assistant.io/core/quality-scale/rules/) and [custom integration guidance](https://contributors.home-assistant.io/marketplace/guides/integrations/) are the reference. Evidence means a relevant implementation or documentation was observed, not that every acceptance condition has passed. Pending CI = implementation awaiting validation; Partial = gaps or verification needed; Review = not sufficiently inspected; Open = missing evidence or known gap; Candidate N/A = applicability must be confirmed. No tier is claimed.
+Baseline: fork v0.13.2, commit `3fb4831c6f9ede695ee82ecb567e6489a96c782e`. Initial inventory, 2026-12-08; matrix reassessed on 2026-12-09 using the verified PR #7 and PR #8 CI results. This is a voluntary review of a custom integration, not an official Home Assistant certification or a completed compliance audit. The [54 rules](https://contributors.home-assistant.io/core/quality-scale/rules/) and [custom integration guidance](https://contributors.home-assistant.io/marketplace/guides/integrations/) are the reference. Evidence means a relevant implementation or documentation was observed, not that every acceptance condition has passed. Pending CI = implementation awaiting validation; Partial = gaps or verification needed; Review = not sufficiently inspected; Open = missing evidence or known gap; Candidate N/A = applicability must be confirmed. No tier is claimed.
 
 ## Bronze (20)
 
@@ -11,7 +11,7 @@ Baseline: fork v0.13.2, commit `3fb4831c6f9ede695ee82ecb567e6489a96c782e`. Initi
 | [brands](https://contributors.home-assistant.io/core/quality-scale/brands/) | Evidence | Fork local brand assets and passing HACS validation; Core brand submission not applicable. |
 | [common-modules](https://contributors.home-assistant.io/core/quality-scale/common-modules/) | Evidence | Coordinator, constants, platform and helpers separated. |
 | [config-flow](https://contributors.home-assistant.io/core/quality-scale/config-flow/) | Partial | UI setup, credentials/member selection and options exist. Missing field descriptions and zero-member UX require review. |
-| [config-flow-test-coverage](https://contributors.home-assistant.io/core/quality-scale/config-flow-test-coverage/) | Partial | PR #7: 248/256 statements; new recovery/device cleanup tests pending. Full error recovery and unique-ID assertions still to verify. |
+| [config-flow-test-coverage](https://contributors.home-assistant.io/core/quality-scale/config-flow-test-coverage/) | Partial | PR #8: 256/256 statements (100%); recovery and device cleanup tests passed. Independent review of flow behavior and unique-ID assertions still required. |
 | [dependency-transparency](https://contributors.home-assistant.io/core/quality-scale/dependency-transparency/) | Partial | Manifest pins spond 1.2.1; README names unofficial library; runtime dependency audit passed in PR #7. Inspect API provenance and typed SDK support. |
 | [docs-actions](https://contributors.home-assistant.io/core/quality-scale/docs-actions/) | Evidence | README Actions documents respond and snooze. |
 | [docs-conditions](https://contributors.home-assistant.io/core/quality-scale/docs-conditions/) | Candidate N/A | No integration-specific condition platform. |
@@ -36,11 +36,11 @@ Baseline: fork v0.13.2, commit `3fb4831c6f9ede695ee82ecb567e6489a96c782e`. Initi
 | [docs-configuration-parameters](https://contributors.home-assistant.io/core/quality-scale/docs-configuration-parameters/) | Partial | README lists configurable options and defaults; ranges and field-level descriptions to complete. |
 | [docs-installation-parameters](https://contributors.home-assistant.io/core/quality-scale/docs-installation-parameters/) | Evidence | README prerequisites, credentials and member selection; zero-member guidance could improve. |
 | [entity-unavailable](https://contributors.home-assistant.io/core/quality-scale/entity-unavailable/) | Evidence | Failed, partial, malformed, truncated or contradictory polls retain previous coordinator data, mark unavailable; recovery regression tests. |
-| [integration-owner](https://contributors.home-assistant.io/core/quality-scale/integration-owner/) | Pending CI | Fork owner now declared in manifest; upstream attribution and support routing preserved. |
+| [integration-owner](https://contributors.home-assistant.io/core/quality-scale/integration-owner/) | Evidence | Fork owner declared in manifest; upstream attribution and support routing preserved. PR #8 HACS and Hassfest passed. |
 | [log-when-unavailable](https://contributors.home-assistant.io/core/quality-scale/log-when-unavailable/) | Evidence | Availability transitions and recovery logs; tests for sensitive response suppression. Full log privacy review still needed. |
 | [parallel-updates](https://contributors.home-assistant.io/core/quality-scale/parallel-updates/) | Evidence | Both platforms declare PARALLEL_UPDATES = 1; review read-only setting appropriateness. |
 | [reauthentication-flow](https://contributors.home-assistant.io/core/quality-scale/reauthentication-flow/) | Partial | Reauth and account identity tests; partial-account auth policy and recovery need review. |
-| [test-coverage](https://contributors.home-assistant.io/core/quality-scale/test-coverage/) | Partial | PR #7: 1085/1113 = 97.48% total; __init__.py 66/71 = 92.96%. Official rule requires >95% in every module. Overall CI floor 95% added, new tests pending. |
+| [test-coverage](https://contributors.home-assistant.io/core/quality-scale/test-coverage/) | Verified metric | PR #8: 1111/1128 = 98.49% total; every module exceeds 95%. Overall CI floor 95% passes. Quantitative statement coverage verified; behavior coverage remains subject to review. |
 
 ## Gold (21)
 
@@ -122,17 +122,24 @@ These fixes require a new CI run and an installed integration smoke test before 
 - Release notes and user documentation updated. PR #6: all five checks passed; 411 tests, 1032/1106 statements covered (93.3%). The real Recorder history test passed in CI. Installation testing is still pending.
 - Still open: conservative conflict resolution for contradictory RSVP values across accounts, full typing strategy, dependency/security audit, coverage gaps, full Quality Scale reassessment and independent review. Finish these before deciding the final release scope.
 
-## 0.15.0 — second development block (CI pending)
+## 0.15.0 — second development block (CI verified)
 
 - Event response conflicts: reject the entire poll when duplicate exported event records disagree on RSVP status, independent of fetch/account order; retain last successful data and suppress changes until recovery. This deliberately sacrifices temporary availability to protect downstream cancellation logic. Task-only records filtered from the calendar are not compared. First-name identity collisions remain a documented limitation; task response deduplication is not redesigned.
 - Calendar presentation: reject malformed, naive or non-increasing timestamps before range comparisons; ignore malformed optional meet-up and invitation times. Raw live export attributes are not modified by the calendar presentation layer. Add tests for date boundaries, task descriptions, translation fallback, conflict recovery and cancellation notifications.
 - Dependency audit: existing Dependabot configuration retained. CI now extracts actual runtime requirements from manifest.json and audits the resolved dependency tree with PyPA pip-audit (official action pinned to a commit). The resolved standalone environment may differ from dependencies provided by Home Assistant; this is not a full HA environment or source-code security audit.
-- Still pending: measured coverage after this block, strict typing across the integration, remaining rule-by-rule verification, independent review and installed integration tests. No official quality tier claimed.
+- PR #7: 432 tests and six checks passed. Independent review and installed integration tests remain open. No official quality tier claimed.
 
-## 0.15.0 — second block verified; technical finalization pending
+## 0.15.0 — second block verified; technical finalization scope
 
 PR #7 merged: 432 tests passed, all six CI jobs passed (including runtime dependency audit). Statement coverage 1085/1113 = 97.48%. Calendar 182/182; coordinator 192/196; config flow 248/256; __init__ 66/71. See https://github.com/fischmal/ha-spond-tracker/actions/runs/48265123613/job/148168461922 .
 
 The official [test coverage rule](https://contributors.home-assistant.io/core/quality-scale/test-coverage/) requires >95% in **every** module, not just overall. [Bronze config flow rule](https://contributors.home-assistant.io/core/quality-scale/config-flow-test-coverage/) requires 100% and recovery tests. The finalization branch adds an overall 95% floor, account recovery/device lifecycle tests and strict mypy scoped to two pure modules. Typed SDK boundary records remain dictionaries at runtime; raw heterogeneous JSON explicitly uses Any. The [Platinum typing rule](https://contributors.home-assistant.io/core/quality-scale/strict-typing/) additionally requires a typed dependency and full integration checking; it is not met by this scoped implementation.
 
 The 54-rule matrix above is an updated evidence inventory, not a certification. CI, independent review and actual 0.15.0 installation checks remain release gates. See [review and UX roadmap](REVIEW_AND_UX_ROADMAP.md).
+
+## 0.15.0 — finalization verified (PR #8)
+
+- Merged commit `6b8d475ff428a358ffa9811aead65898f606ebc6`; all seven PR checks passed, 436 tests and 1111/1128 statements covered (98.49%). All ten measured modules exceed 95%; config_flow.py and calendar.py achieve 100% statement coverage. The 95% overall regression floor passed; it is not a per-module gate.
+- Strict mypy passed for spond_helpers.py and spond_i18n.py. Full HA-facing and SDK typing, branch coverage and independent behavioral review are still open. No official tier is claimed.
+- Regression test verifies malformed task names do not break deterministic fingerprints. No new runtime changes in the review-only PR.
+- CI evidence: https://github.com/fischmal/ha-spond-tracker/actions/jobs/148180500885 (pytest job ID 148180500885). See the [independent review handoff](CLAUDE_REVIEW.md) and [v0.16.0 roadmap](REVIEW_AND_UX_ROADMAP.md). Freeze the final merged candidate commit before review; release and installation remain pending.
