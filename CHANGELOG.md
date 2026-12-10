@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.16.0](https://github.com/fischmal/ha-spond-tracker/compare/v0.15.0...v0.16.0) (in development)
 
 ### Added
+- Optional native Lovelace examples for events, tasks, diagnostics and mobile layouts.
 - Dedicated repair issue for event fetch limits, with actionable horizon guidance.
 - Entry-wide refresh button, connection status and last successful poll timestamp; optional aggregate counters disabled by default.
 - Masked password fields, account dropdowns and translated polling-setting descriptions.
