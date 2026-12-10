@@ -58,6 +58,14 @@
           "uninvited_horizon_days": "Dager fram for arrangementer uten utsendt invitasjon (krever innstillingen over; går aldri lenger enn vinduet under)",
           "event_window_days": "Dager fram det hentes arrangementer for",
           "action": "Handling"
+        },
+        "data_description": {
+          "poll_interval": "Minutter mellom oppdateringer på dagtid.",
+          "night_poll_interval": "0 beholder dagsintervallet også om natten.",
+          "include_uninvited": "Inkluderer arrangementer før invitasjoner sendes. Øker datamengden.",
+          "uninvited_horizon_days": "Begrenses av det generelle arrangementsvinduet.",
+          "event_window_days": "Maksimalt antall dager fremover; reduser ved nådd API-grense.",
+          "action": "Valgfri konto- eller medlemsadministrasjon etter lagring av innstillingene."
         }
       },
       "manage_members": {
@@ -116,6 +124,28 @@
       },
       "tasks": {
         "name": "Oppgaver"
+      },
+      "connection_status": {
+        "name": "Tilkoblingsstatus",
+        "state": {
+          "connected": "Siste oppdatering vellykket",
+          "error": "Tilkoblings- eller datafeil",
+          "reauth_required": "Ny autentisering kreves"
+        }
+      },
+      "last_success": {
+        "name": "Siste vellykkede oppdatering"
+      },
+      "event_count": {
+        "name": "Hentede arrangementer"
+      },
+      "task_count": {
+        "name": "Hentede oppgaver"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Oppdater nå"
       }
     }
   },

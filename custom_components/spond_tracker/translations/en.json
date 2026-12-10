@@ -58,6 +58,14 @@
           "uninvited_horizon_days": "Days ahead to look for unsent invitations (needs the setting above; never exceeds the window below)",
           "event_window_days": "Days ahead to fetch events",
           "action": "Action"
+        },
+        "data_description": {
+          "poll_interval": "Minutes between polls during the day.",
+          "night_poll_interval": "Set to 0 to keep the daytime interval overnight.",
+          "include_uninvited": "Includes events before invitations are sent. Increases downloaded data.",
+          "uninvited_horizon_days": "Limited by the overall event window.",
+          "event_window_days": "Maximum days ahead; shorten if the API event limit is reached.",
+          "action": "Optional account or member management after saving these settings."
         }
       },
       "manage_members": {
@@ -116,6 +124,28 @@
       },
       "tasks": {
         "name": "Tasks"
+      },
+      "connection_status": {
+        "name": "Connection status",
+        "state": {
+          "connected": "Last poll successful",
+          "error": "Connection or data error",
+          "reauth_required": "Reauthentication required"
+        }
+      },
+      "last_success": {
+        "name": "Last successful poll"
+      },
+      "event_count": {
+        "name": "Fetched events"
+      },
+      "task_count": {
+        "name": "Fetched tasks"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Refresh now"
       }
     }
   },

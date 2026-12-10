@@ -154,7 +154,9 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_USERNAME): str,
-                    vol.Required(CONF_PASSWORD): str,
+                    vol.Required(CONF_PASSWORD): selector.TextSelector(
+                        selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+                    ),
                 }
             ),
             errors=errors,
@@ -232,15 +234,22 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
                         reason="reauth_successful",
                     )
 
-        default_username = accounts[0][CONF_USERNAME] if len(accounts) == 1 else ""
+        default_username = accounts[0][CONF_USERNAME] if len(accounts) == 1 else vol.UNDEFINED
         account_list = "\n" + "\n".join(f"- {a[CONF_USERNAME]}" for a in accounts)
 
         return self.async_show_form(
             step_id="reauth_confirm",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_USERNAME, default=default_username): str,
-                    vol.Required(CONF_PASSWORD): str,
+                    vol.Required(CONF_USERNAME, default=default_username): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            options=[a[CONF_USERNAME] for a in accounts],
+                            mode=selector.SelectSelectorMode.DROPDOWN,
+                        )
+                    ),
+                    vol.Required(CONF_PASSWORD): selector.TextSelector(
+                        selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+                    ),
                 }
             ),
             description_placeholders={"accounts": account_list},
@@ -280,10 +289,11 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
                     )
 
         default_username = accounts[0][CONF_USERNAME] if len(accounts) == 1 else vol.UNDEFINED
-        username_field: Any = (
-            vol.In({a[CONF_USERNAME]: a[CONF_USERNAME] for a in accounts})
-            if len(accounts) > 1
-            else str
+        username_field = selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=[a[CONF_USERNAME] for a in accounts],
+                mode=selector.SelectSelectorMode.DROPDOWN,
+            )
         )
 
         return self.async_show_form(
@@ -291,7 +301,9 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_USERNAME, default=default_username): username_field,
-                    vol.Required(CONF_PASSWORD): str,
+                    vol.Required(CONF_PASSWORD): selector.TextSelector(
+                        selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+                    ),
                 }
             ),
             errors=errors,
@@ -423,7 +435,9 @@ class SpondTrackerOptionsFlow(OptionsFlow):
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_USERNAME): str,
-                    vol.Required(CONF_PASSWORD): str,
+                    vol.Required(CONF_PASSWORD): selector.TextSelector(
+                        selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+                    ),
                 }
             ),
             errors=errors,

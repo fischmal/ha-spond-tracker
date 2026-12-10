@@ -15,11 +15,12 @@ from homeassistant.util import dt as dt_util
 
 from .const import CONF_MEMBERS, DOMAIN
 from .coordinator import SpondDataUpdateCoordinator
+from .entry_sensors import SpondConnectionSensor, SpondCountSensor, SpondLastSuccessSensor
 from .spond_helpers import device_name_for
 
 _LOGGER = logging.getLogger(__name__)
 
-PARALLEL_UPDATES = 1
+PARALLEL_UPDATES = 0
 
 
 def _is_outstanding(task: dict) -> bool:
@@ -49,7 +50,12 @@ async def async_setup_entry(
 ) -> None:
     coordinator: SpondDataUpdateCoordinator = entry.runtime_data
     members = entry.data.get(CONF_MEMBERS, [])
-    entities: list[SensorEntity] = []
+    entities: list[SensorEntity] = [
+        SpondConnectionSensor(coordinator),
+        SpondLastSuccessSensor(coordinator),
+        SpondCountSensor(coordinator, "event_count"),
+        SpondCountSensor(coordinator, "task_count"),
+    ]
     for member in members:
         entities.append(SpondEventsSensor(coordinator, member))
         entities.append(SpondTasksSensor(coordinator, member))
