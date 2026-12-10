@@ -1,14 +1,15 @@
 """DataUpdateCoordinator for Spond Tracker."""
 
 import asyncio
-import contextlib
 import logging
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
+from aiohttp import ClientSession, DummyCookieJar
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.issue_registry import (
     IssueSeverity,
     async_create_issue,
@@ -17,8 +18,7 @@ from homeassistant.helpers.issue_registry import (
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
-from spond import spond as spond_lib
-
+from . import spond_client as spond_lib
 from .api_errors import is_auth_error
 from .const import (
     API_TIMEOUT_SECONDS,
@@ -84,10 +84,15 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         super().__init__(
             hass,
             _LOGGER,
+            config_entry=entry,
             name=DOMAIN,
             update_interval=timedelta(minutes=poll_minutes),
         )
         self.entry = entry
+        self._session: ClientSession | None = None
+        self._api_lock = asyncio.Lock()
+        self._tokens: dict[str, str] = {}
+        self._closed = False
         self._previous_fingerprints: dict[str, dict[str, dict]] = {}
         self.strings: dict = {}
         self._strings_lang: str = ""
@@ -102,6 +107,42 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         )
         # canonical|task_uid_key -> ISO timestamp until which the task is hushed
         self.snoozed: dict[str, str] = {}
+
+    def _get_session(self) -> ClientSession:
+        """Create an entry-local session using HA's shared transport pool."""
+        if self._closed:
+            raise HomeAssistantError("Spond integration is unloading")
+        if self._session is None or self._session.closed:
+            self._session = async_create_clientsession(
+                self.hass, cookie_jar=DummyCookieJar(), connector_owner=False
+            )
+        return self._session
+
+    def _client(self, account: dict) -> spond_lib.Spond:
+        if self._closed:
+            raise HomeAssistantError("Spond integration is unloading")
+        return spond_lib.Spond(
+            username=account[CONF_USERNAME],
+            password=account[CONF_PASSWORD],
+            session_factory=self._get_session,
+            token=self._tokens.get(account[CONF_USERNAME]),
+        )
+
+    def _remember_token(self, username: str, client: spond_lib.Spond) -> None:
+        if isinstance(client.token, str) and client.token:
+            self._tokens[username] = client.token
+        else:
+            self._tokens.pop(username, None)
+
+    async def async_shutdown(self) -> None:
+        """Stop refreshes, drain API operations and detach the borrowed transport."""
+        self._closed = True
+        await super().async_shutdown()
+        async with self._api_lock:
+            self._tokens.clear()
+            if self._session is not None:
+                self._session.detach()
+                self._session = None
 
     @property
     def language(self) -> str:
@@ -184,45 +225,47 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
 
         for account_number, acc in enumerate(accounts, start=1):
             acc_username = acc[CONF_USERNAME]
-            s = None
             try:
-                s = spond_lib.Spond(username=acc_username, password=acc[CONF_PASSWORD])
-                async with asyncio.timeout(API_TIMEOUT_SECONDS):
-                    now_utc = datetime.now(UTC)
-                    batches: list[list[dict]] = []
-                    for label, days, scheduled in fetches:
-                        raw_events = await s.get_events(
-                            min_end=now_utc,
-                            max_end=now_utc + timedelta(days=days),
-                            max_events=MAX_EVENTS,
-                            # Off by default in the library "for performance
-                            # reasons", which quietly hides every event whose
-                            # invitation has not been sent — most of a season.
-                            include_scheduled=scheduled,
-                        )
-                        if not isinstance(raw_events, list) or not all(
-                            isinstance(event, dict) and event.get("id") for event in raw_events
-                        ):
-                            raise ValueError("Invalid Spond event response structure")
-                        _LOGGER.debug(
-                            "Spond account %d: %s fetch over %d days returned %d events",
-                            account_number,
-                            label,
-                            days,
-                            len(raw_events),
-                        )
-                        if len(raw_events) >= MAX_EVENTS:
-                            incomplete = True
-                            _LOGGER.log(
-                                logging.WARNING if self.last_update_success else logging.DEBUG,
-                                "Spond account %d: the %s fetch hit the %d-event ceiling; "
-                                "snapshot rejected. Shorten the %d-day window in options.",
+                async with asyncio.timeout(API_TIMEOUT_SECONDS), self._api_lock:
+                    s = self._client(acc)
+                    try:
+                        now_utc = datetime.now(UTC)
+                        batches: list[list[dict]] = []
+                        for label, days, scheduled in fetches:
+                            raw_events = await s.get_events(
+                                min_end=now_utc,
+                                max_end=now_utc + timedelta(days=days),
+                                max_events=MAX_EVENTS,
+                                # Off by default in the library "for performance
+                                # reasons", which quietly hides every event whose
+                                # invitation has not been sent — most of a season.
+                                include_scheduled=scheduled,
+                            )
+                            if not isinstance(raw_events, list) or not all(
+                                isinstance(event, dict) and event.get("id") for event in raw_events
+                            ):
+                                raise ValueError("Invalid Spond event response structure")
+                            _LOGGER.debug(
+                                "Spond account %d: %s fetch over %d days returned %d events",
                                 account_number,
                                 label,
-                                MAX_EVENTS,
                                 days,
+                                len(raw_events),
                             )
-                        batches.append(raw_events)
+                            if len(raw_events) >= MAX_EVENTS:
+                                incomplete = True
+                                _LOGGER.log(
+                                    logging.WARNING if self.last_update_success else logging.DEBUG,
+                                    "Spond account %d: the %s fetch hit the %d-event ceiling; "
+                                    "snapshot rejected. Shorten the %d-day window in options.",
+                                    account_number,
+                                    label,
+                                    MAX_EVENTS,
+                                    days,
+                                )
+                            batches.append(raw_events)
+                    finally:
+                        self._remember_token(acc_username, s)
                 # seen_uids dedupes the overlap between the two fetches, exactly as
                 # it already dedupes an event shared by two accounts.
                 for raw_events in batches:
@@ -255,10 +298,6 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
                     type(exc).__name__,
                 )
                 continue
-            finally:
-                if s is not None:
-                    with contextlib.suppress(Exception):
-                        await s.clientsession.close()
 
         if not accounts or successful_accounts != len(accounts) or incomplete:
             if reauth_required:
@@ -483,30 +522,35 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
                 "ids needed to reach Spond. Wait for the next poll and try again."
             )
 
-        s = spond_lib.Spond(username=acc[CONF_USERNAME], password=acc[CONF_PASSWORD])
         try:
-            async with asyncio.timeout(API_TIMEOUT_SECONDS):
-                await s.login()
-                url = (
-                    f"{s.api_url}sponds/{task['event_uid']}"
-                    f"/tasks/{task['task_id']}/assignments/{task['member_id']}"
-                )
-                async with s.clientsession.put(
-                    url, headers=s.auth_headers, json={"accepted": accepted}
-                ) as r:
-                    if r.status != 200:
-                        raise HomeAssistantError(
-                            f"Spond rejected the task response (HTTP {r.status})"
-                        )
+            async with asyncio.timeout(API_TIMEOUT_SECONDS), self._api_lock:
+                s = self._client(acc)
+                try:
+                    await s.login()
+                    url = (
+                        f"{s.api_url}sponds/{task['event_uid']}"
+                        f"/tasks/{task['task_id']}/assignments/{task['member_id']}"
+                    )
+                    async with s.clientsession.put(
+                        url,
+                        headers=s.auth_headers,
+                        json={"accepted": accepted},
+                        allow_redirects=False,
+                    ) as r:
+                        if r.status != 200:
+                            if r.status in (401, 403):
+                                s.token = None
+                            raise HomeAssistantError(
+                                f"Spond rejected the task response (HTTP {r.status})"
+                            )
+                finally:
+                    self._remember_token(acc[CONF_USERNAME], s)
         except HomeAssistantError:
             raise
         except Exception as err:
             raise HomeAssistantError(
                 f"Could not reach Spond to answer the task ({type(err).__name__})"
             ) from None
-        finally:
-            with contextlib.suppress(Exception):
-                await s.clientsession.close()
 
         _LOGGER.info(
             "Spond task response set to %s",

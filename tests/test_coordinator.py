@@ -638,7 +638,7 @@ async def test_partial_auth_failure_reauth_after_retries(mock_spond_cls, hass):
     entry.add_to_hass(hass)
     coord = SpondDataUpdateCoordinator(hass, entry)
 
-    def factory(username, password):
+    def factory(username, password, **kwargs):
         if username == "other@example.com":
             return _mock_spond_instance(error=AuthenticationError("synthetic"))
         return _mock_spond_instance()
@@ -653,7 +653,7 @@ async def test_partial_auth_failure_reauth_after_retries(mock_spond_cls, hass):
 
 
 @patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
-async def test_account_timeout_closes_session_and_retains_snapshot(mock_spond_cls, hass):
+async def test_account_timeout_retains_snapshot_and_borrowed_session(mock_spond_cls, hass):
     coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
     mock_spond_cls.return_value = _mock_spond_instance(events=[_practice_event()])
     await _do_refresh(coord)
@@ -669,7 +669,7 @@ async def test_account_timeout_closes_session_and_retains_snapshot(mock_spond_cl
         await _do_refresh(coord)
     assert not coord.last_update_success
     assert coord.data is previous
-    instance.clientsession.close.assert_awaited_once()
+    instance.clientsession.close.assert_not_awaited()
 
 
 @patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")

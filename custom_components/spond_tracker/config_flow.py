@@ -13,8 +13,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
-from spond import spond as spond_lib
-
+from . import spond_client as spond_lib
 from .api_errors import is_auth_error
 from .const import (
     API_TIMEOUT_SECONDS,
