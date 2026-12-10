@@ -58,6 +58,14 @@
           "uninvited_horizon_days": "Vorschau für noch nicht versendete Einladungen (Tage; erfordert die obige Option und überschreitet nicht den folgenden Zeitraum)",
           "event_window_days": "Vorschauzeitraum für Veranstaltungen (Tage)",
           "action": "Aktion"
+        },
+        "data_description": {
+          "poll_interval": "Minuten zwischen den Abrufen tagsüber.",
+          "night_poll_interval": "0 behält das Tagesintervall auch nachts bei.",
+          "include_uninvited": "Berücksichtigt Veranstaltungen vor dem Einladungsversand. Erhöht die Datenmenge.",
+          "uninvited_horizon_days": "Wird durch das allgemeine Veranstaltungsfenster begrenzt.",
+          "event_window_days": "Maximale Tage im Voraus; bei Erreichen des API-Limits verkürzen.",
+          "action": "Optionale Konto- oder Mitgliederverwaltung nach dem Speichern dieser Einstellungen."
         }
       },
       "manage_members": {
@@ -116,6 +124,28 @@
       },
       "tasks": {
         "name": "Aufgaben"
+      },
+      "connection_status": {
+        "name": "Verbindungsstatus",
+        "state": {
+          "connected": "Letzter Abruf erfolgreich",
+          "error": "Verbindungs- oder Datenfehler",
+          "reauth_required": "Erneute Anmeldung erforderlich"
+        }
+      },
+      "last_success": {
+        "name": "Letzter erfolgreicher Abruf"
+      },
+      "event_count": {
+        "name": "Abgerufene Veranstaltungen"
+      },
+      "task_count": {
+        "name": "Abgerufene Aufgaben"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Jetzt aktualisieren"
       }
     }
   },

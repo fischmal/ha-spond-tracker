@@ -43,7 +43,7 @@ DEFAULT_EVENT_WINDOW_DAYS = 60
 CONF_UNINVITED_HORIZON_DAYS = "uninvited_horizon_days"
 DEFAULT_UNINVITED_HORIZON_DAYS = 14
 
-PLATFORMS = [Platform.CALENDAR, Platform.SENSOR]
+PLATFORMS = [Platform.CALENDAR, Platform.SENSOR, Platform.BUTTON]
 
 # --- Actions ---
 SERVICE_RESPOND_TO_TASK = "respond_to_task"

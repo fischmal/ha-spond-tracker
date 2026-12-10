@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.16.0](https://github.com/fischmal/ha-spond-tracker/compare/v0.15.0...v0.16.0) (in development)
 
 ### Added
+- Entry-wide refresh button, connection status and last successful poll timestamp; optional aggregate counters disabled by default.
+- Masked password fields, account dropdowns and translated polling-setting descriptions.
+- Remove inherited Norwegian HACS country restriction.
 - Status-aware native HTTP client for Spond login and event reads.
 - Reuse in-memory account tokens and HA-managed transport; one retry on read HTTP 401.
 

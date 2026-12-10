@@ -3,10 +3,12 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import selector
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.spond_tracker.config_flow import (
@@ -759,11 +761,10 @@ async def test_credentials_for_unknown_account_are_not_accepted(hass, config_ent
         "custom_components.spond_tracker.config_flow._validate_and_discover",
         return_value=MOCK_MEMBERS,
     ) as validate:
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {CONF_USERNAME: "unknown@example.com", CONF_PASSWORD: "new"}
-        )
-    assert result["type"] == FlowResultType.FORM
-    assert result["errors"] == {"base": "unknown_account"}
+        # The dropdown rejects invalid choices before dispatching the flow.
+        with pytest.raises(vol.Invalid):
+            result["data_schema"]({CONF_USERNAME: "unknown@example.com", CONF_PASSWORD: "new"})
+        assert result["step_id"] in ("reauth_confirm", "reconfigure")
     validate.assert_not_called()
     assert config_entry.data[CONF_ACCOUNTS] == original
 
@@ -935,3 +936,18 @@ async def test_duplicate_secondary_account_across_entries(hass, config_entry):
     )
     assert result["type"] == FlowResultType.ABORT
     assert result["reason"] == "already_configured"
+
+
+@pytest.mark.parametrize("source", ["reauth", "reconfigure"])
+async def test_credentials_use_account_dropdown_and_masked_password(hass, config_entry, source):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": source, "entry_id": config_entry.entry_id},
+        data=config_entry.data if source == "reauth" else None,
+    )
+    schema = result["data_schema"].schema
+    username = next(v for k, v in schema.items() if str(k) == CONF_USERNAME)
+    password = next(v for k, v in schema.items() if str(k) == CONF_PASSWORD)
+    assert isinstance(username, selector.SelectSelector)
+    assert isinstance(password, selector.TextSelector)
+    assert password.config["type"] == selector.TextSelectorType.PASSWORD

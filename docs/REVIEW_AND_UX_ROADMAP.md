@@ -68,3 +68,7 @@ R-02, R-05, R-13 and R-14: entry isolation, explicit member removal, duplicate a
 ### v0.16.0 API block (PR #13)
 
 Native HTTP client for the used Spond endpoints, based on the pinned SDK request contract. Account-scoped in-memory tokens, entry-local HA-managed session, serialized network operations, bounded read retry on HTTP 401, no automatic task-write retry, sanitized errors and shutdown cleanup. Local synthetic HTTP tests cover response classification and request shape. SDK dependency is retained for legacy error compatibility during this phase; real Spond behavior, minimum HA compatibility and installed release verification remain open. Session creation in discovery remains short-lived. No event-export contract change.
+
+### v0.16.0 diagnostic and configuration block (PR #14)
+
+Native refresh button and separate diagnostic device; enum connection status, last-success timestamp retained during failed polls while loaded, and opt-in event/task counters. Credential selectors, setting descriptions and HACS country metadata updated. Existing member entity identities and export schema preserved. Native options-menu restructuring, localized action exceptions and more granular repair causes remain follow-up work; dashboard cards are a separate block. CI and installed validation pending.
