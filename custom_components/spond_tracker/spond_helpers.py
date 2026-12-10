@@ -473,6 +473,15 @@ def process_raw_events(
                     if canonical not in canonical_names or canonical not in tasks_per_member:
                         continue
                     task_uid_key = f"{ev_id}::{task['name']}"
+                    # Use ID-qualified keys for ambiguous names. Do not bind a
+                    # legacy name-only action to an arbitrary assignment.
+                    same_name_ids = {
+                        other["id"] for other in tasks if other["name"] == task["name"]
+                    }
+                    if len(same_name_ids) > 1:
+                        if not task["id"]:
+                            continue
+                        task_uid_key += f"::{task['id']}"
                     if task_uid_key in tasks_per_member[canonical]:
                         continue
                     tasks_per_member[canonical][task_uid_key] = {
