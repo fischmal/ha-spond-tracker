@@ -23,7 +23,7 @@ mypy
 CI also checks translations, Hassfest, HACS and runtime dependency audit.
 PR #10 verified 441 tests, 1150/1169 statements (98.37%) and all seven checks.
 All ten runtime modules individually exceed 95% statement coverage.
-Strict mypy currently covers helpers and localization only. Neither coverage
+Strict mypy covers helpers, localization, the HTTP client and error classifier. Neither coverage
 nor the voluntary quality inventory establishes official HA certification.
 
 ## Architecture and invariants
@@ -31,10 +31,10 @@ nor the voluntary quality inventory establishes official HA certification.
 - Coordinator owns complete snapshots, polling, diff events and task actions.
   Runtime data lives on entry.runtime_data; auth retry counters are per-entry
   in memory and survive setup retries.
-- spond_helpers.py normalizes SDK records into typed dictionaries.
+- spond_helpers.py normalizes API records into typed dictionaries.
 - sensor.py and calendar.py expose stable entity IDs and event UIDs.
 - config_flow.py handles setup, account management and reauthentication.
-- api_errors.py classifies SDK errors; never log raw exception bodies.
+- api_errors.py classifies explicit HTTP errors; never log raw exception bodies.
 - diagnostics.py exposes aggregates only, not account or member data.
 - Invalid, incomplete, capped or contradictory same-member polls are rejected.
   The last complete snapshot remains internal; HA removes export attributes
@@ -43,7 +43,7 @@ nor the voluntary quality inventory establishes official HA certification.
   values become unknown for that event. Ambiguous personal task assignments
   are suppressed; a localized per-entry repair issue explains the limitation.
 - Three consecutive classified auth failures for an account trigger reauth.
-  The SDK can misclassify token-less transient login responses; do not describe
+  Token-less login responses are not proof of invalid credentials; do not describe
   this as definitive credential validation.
 - API operations have a 60-second timeout per account/discovery/task response.
 - Preserve the live export keys, last_updated meaning (successful poll time),

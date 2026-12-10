@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.16.0](https://github.com/fischmal/ha-spond-tracker/compare/v0.15.0...v0.16.0) (in development)
 
 ### Added
+- Dedicated repair issue for event fetch limits, with actionable horizon guidance.
 - Entry-wide refresh button, connection status and last successful poll timestamp; optional aggregate counters disabled by default.
 - Masked password fields, account dropdowns and translated polling-setting descriptions.
 - Remove inherited Norwegian HACS country restriction.
@@ -15,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reuse in-memory account tokens and HA-managed transport; one retry on read HTTP 401.
 
 ### Fixed
+- Reject unsupported future configuration versions and malformed event response identifiers.
+- Accept successful HTTP 2xx task responses without replaying writes.
+- Remove member identifiers from migration and removal log messages.
 - Treat token-less login responses, HTTP 429 and server failures as transient rather than invalid credentials.
 - Never automatically replay task writes; detach entry sessions on unload or setup failure.
 - Isolate connection repair issues and snooze storage per configuration entry.
@@ -23,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reject duplicate accounts across entries, ignoring case.
 - Distinguish same-name tasks by ID when present in the same fetched event.
   Ambiguous legacy task keys must be updated; event UIDs remain unchanged.
+
+### Dependencies and quality
+- Remove the external Spond SDK; use HA-provided aiohttp.
+- Expand strict typing to the HTTP client and error classifier, and restrict validation workflow permissions.
 
 ## [0.15.0](https://github.com/fischmal/ha-spond-tracker/compare/v0.14.0...v0.15.0) (2026-12-09)
 

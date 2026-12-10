@@ -103,9 +103,7 @@ async def test_poll_records_timestamp(mock_spond_cls, hass):
 
 @patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
 async def test_auth_failure_raises_config_entry_auth_failed(mock_spond_cls, hass):
-    mock_spond_cls.return_value = _mock_spond_instance(
-        error=SpondHTTPError(401)
-    )
+    mock_spond_cls.return_value = _mock_spond_instance(error=SpondHTTPError(401))
     coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
     coord.strings = {}
     with patch.object(coord, "_load_strings", new=AsyncMock()):
@@ -118,9 +116,7 @@ async def test_auth_failure_raises_config_entry_auth_failed(mock_spond_cls, hass
 
 @patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
 async def test_forbidden_also_raises_config_entry_auth_failed(mock_spond_cls, hass):
-    mock_spond_cls.return_value = _mock_spond_instance(
-        error=SpondHTTPError(403)
-    )
+    mock_spond_cls.return_value = _mock_spond_instance(error=SpondHTTPError(403))
     coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
     coord.strings = {}
     with patch.object(coord, "_load_strings", new=AsyncMock()):

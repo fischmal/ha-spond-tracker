@@ -219,8 +219,7 @@ account's counter. The native HTTP client distinguishes explicit HTTP 401/403 fr
 server errors and token-less or malformed login responses. Tokens are cached
 in memory per account; reads retry once on HTTP 401, task writes are never
 automatically replayed. Each configuration entry reuses a cookie-free session
-with HA-managed transport. Sessions and tokens are cleared on unload. The
-pinned SDK remains a dependency for legacy error classification in this phase.
+with HA-managed transport. Sessions and tokens are cleared on unload. The integration no longer requires the external Spond SDK.
 A manual Home Assistant `homeassistant.update_entity` action requests a refresh
 through the coordinator and may be debounced; exporting to an external system
 does not itself refresh Spond. A later successful poll restores availability.
@@ -591,8 +590,8 @@ mypy
 
 CI enforces at least 95% overall statement coverage and strict mypy checks
 for the pure helper and localization modules. The latter is an incremental
-scope, not a claim that the full integration or SDK is strictly typed. CI also
-validates HACS/Hassfest, translations, and known runtime dependency vulnerabilities.
+scope, including the HTTP client and error classifier, not a claim that the full integration is strictly typed. CI also
+validates HACS/Hassfest and translations. The runtime dependency audit skips installation when the manifest has no additional requirements; it does not audit the entire HA environment.
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for commit conventions and the
 release workflow.
