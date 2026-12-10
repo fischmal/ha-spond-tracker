@@ -63,7 +63,7 @@ class Spond:
                 raise SpondHTTPError(response.status)
             try:
                 result = await response.json()
-            except (ValueError, aiohttp.ContentTypeError):
+            except ValueError, aiohttp.ContentTypeError:
                 raise ValueError("Invalid Spond login response") from None
         access = result.get("accessToken") if isinstance(result, dict) else None
         token = access.get("token") if isinstance(access, dict) else None
@@ -110,5 +110,5 @@ class Spond:
                 raise SpondHTTPError(response.status)
             try:
                 return await response.json()
-            except (ValueError, aiohttp.ContentTypeError):
+            except ValueError, aiohttp.ContentTypeError:
                 raise ValueError("Invalid Spond event response") from None
