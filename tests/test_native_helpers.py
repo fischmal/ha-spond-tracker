@@ -1180,3 +1180,30 @@ def test_fingerprint_ignores_invalid_task_names_and_preserves_valid_names():
     second = event_fingerprint({"my_tasks": list(reversed(tasks))})
     assert first["my_tasks"] == ("Bring food", "Drive", "Water")
     assert first == second
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_same_named_tasks_have_distinct_keys(reverse):
+    cn, su, epm, tpm = _fresh_state("alice")
+    tasks = [
+        {"id": "T1", "name": "Kiosk", "type": "ASSIGNED", "unanswered": ["m1"]},
+        {"id": "T2", "name": "Kiosk", "type": "ASSIGNED", "unanswered": ["m1"]},
+    ]
+    if reverse:
+        tasks.reverse()
+    event = _make_event("e1", "m1", "Alice", assigned_tasks=tasks)
+    process_raw_events([event], cn, su, epm, tpm)
+    assert set(tpm["alice"]) == {"e1::Kiosk::T1", "e1::Kiosk::T2"}
+    assert tpm["alice"]["e1::Kiosk::T1"]["task_id"] == "T1"
+    assert tpm["alice"]["e1::Kiosk::T2"]["task_id"] == "T2"
+
+
+def test_same_named_task_without_id_is_not_actionable():
+    cn, su, epm, tpm = _fresh_state("alice")
+    tasks = [
+        {"id": "T1", "name": "Kiosk", "type": "ASSIGNED", "unanswered": ["m1"]},
+        {"name": "Kiosk", "type": "ASSIGNED", "unanswered": ["m1"]},
+    ]
+    event = _make_event("e1", "m1", "Alice", assigned_tasks=tasks)
+    process_raw_events([event], cn, su, epm, tpm)
+    assert set(tpm["alice"]) == {"e1::Kiosk::T1"}
