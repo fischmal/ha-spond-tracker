@@ -1,5 +1,6 @@
 """Spond Tracker integration for Home Assistant."""
 
+import asyncio
 import logging
 from datetime import timedelta
 
@@ -142,10 +143,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Spond Tracker from a config entry."""
     async_delete_issue(hass, DOMAIN, "cannot_connect")  # legacy global issue
     coordinator = SpondDataUpdateCoordinator(hass, entry)
-    await coordinator.async_load_snoozes()
-    await coordinator.async_config_entry_first_refresh()
-    entry.runtime_data = coordinator
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    try:
+        await coordinator.async_load_snoozes()
+        await coordinator.async_config_entry_first_refresh()
+        entry.runtime_data = coordinator
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    except (Exception, asyncio.CancelledError):
+        await coordinator.async_shutdown()
+        raise
     entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
     return True
 

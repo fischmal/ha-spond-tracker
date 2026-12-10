@@ -64,3 +64,7 @@ Plan a separate `spond-tracker-card` HACS dashboard repository after the integra
 ### v0.16.0 first block (PR #12)
 
 R-02, R-05, R-13 and R-14: entry isolation, explicit member removal, duplicate account checks and member-scoped snoozes. R-06: ID-qualified keys for same-name tasks in one fetched event; identity across changing duplicate sets remains a limitation. Structural member-name disambiguation (R-01 follow-up) and API client/session lifecycle remain separate work. CI and installed validation pending.
+
+### v0.16.0 API block (PR #13)
+
+Native HTTP client for the used Spond endpoints, based on the pinned SDK request contract. Account-scoped in-memory tokens, entry-local HA-managed session, serialized network operations, bounded read retry on HTTP 401, no automatic task-write retry, sanitized errors and shutdown cleanup. Local synthetic HTTP tests cover response classification and request shape. SDK dependency is retained for legacy error compatibility during this phase; real Spond behavior, minimum HA compatibility and installed release verification remain open. Session creation in discovery remains short-lived. No event-export contract change.

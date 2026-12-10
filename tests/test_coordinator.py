@@ -687,3 +687,39 @@ async def test_connection_repairs_are_independent_per_entry(mock_spond_cls, hass
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
     await _do_refresh(first)
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_token_reused_between_polls_and_cleared_on_shutdown(mock_spond_cls, hass):
+    coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    client = _mock_spond_instance()
+    client.token = "synthetic-token"
+    mock_spond_cls.return_value = client
+    await _do_refresh(coord)
+    assert mock_spond_cls.call_args.kwargs["token"] is None
+    await _do_refresh(coord)
+    assert mock_spond_cls.call_args.kwargs["token"] == "synthetic-token"
+    assert coord.last_update_success
+    client.clientsession.close.assert_not_awaited()
+    await coord.async_shutdown()
+    assert coord._tokens == {}
+
+
+async def test_session_reused_and_detached_on_shutdown(hass):
+    coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    session = MagicMock()
+    session.closed = False
+    with patch(
+        "custom_components.spond_tracker.coordinator.async_create_clientsession",
+        return_value=session,
+    ) as factory:
+        assert coord._get_session() is session
+        assert coord._get_session() is session
+    factory.assert_called_once()
+    assert factory.call_args.kwargs["connector_owner"] is False
+    await coord.async_shutdown()
+    session.detach.assert_called_once()
+    session.close.assert_not_called()
+    assert coord._session is None
+    await coord.async_shutdown()
+    session.detach.assert_called_once()

@@ -224,3 +224,17 @@ async def test_legacy_snoozes_migrate_independently_per_entry(hass, coordinator)
     await coordinator.async_load_snoozes()
     assert coordinator.snoozed == {"alice|ev1::Drive": until}
     assert await legacy.async_load() == {"ev1::Drive": until}
+
+
+async def test_unauthorized_task_write_is_not_replayed(hass, coordinator):
+    client = _mock_spond(status=401)
+    client.token = "old-token"
+    coordinator._tokens[ACCOUNT] = "old-token"
+    with (
+        patch("custom_components.spond_tracker.coordinator.spond_lib.Spond", return_value=client),
+        pytest.raises(HomeAssistantError, match="HTTP 401"),
+    ):
+        await coordinator.async_respond_to_task("alice", "ev1::Drive", True)
+    client.clientsession.put.assert_called_once()
+    assert ACCOUNT not in coordinator._tokens
+    coordinator.async_request_refresh.assert_not_awaited()
