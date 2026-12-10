@@ -448,8 +448,8 @@ async def two_account_entry(hass, mock_setup_entry):
 
 
 async def test_options_remove_account(hass, two_account_entry):
-    """Removing one of two accounts keeps members reachable from the remaining account."""
-    # After removal, only alice remains (discovered from b@example.com)
+    """Removing an account never implicitly deletes tracked members."""
+    # Even if discovery would find only Alice, retain both members.
     with patch(
         "custom_components.spond_tracker.config_flow._validate_and_discover",
         return_value=[{"canonical": "alice", "display_name": "Alice"}],
@@ -469,8 +469,7 @@ async def test_options_remove_account(hass, two_account_entry):
     updated = hass.config_entries.async_get_entry(two_account_entry.entry_id)
     assert len(updated.data[CONF_ACCOUNTS]) == 1
     assert updated.data[CONF_ACCOUNTS][0][CONF_USERNAME] == "b@example.com"
-    # bob is gone since he's not reachable from the remaining account
-    assert all(m["canonical"] != "bob" for m in updated.data[CONF_MEMBERS])
+    assert {m["canonical"] for m in updated.data[CONF_MEMBERS]} == {"alice", "bob"}
 
 
 async def test_options_remove_not_shown_with_single_account(hass, config_entry):
@@ -903,3 +902,38 @@ async def test_deselect_member_removes_device_registration(hass, config_entry):
     assert result["type"] == FlowResultType.CREATE_ENTRY
     remaining = registry.async_get(device.id)
     assert remaining is None or config_entry.entry_id not in remaining.config_entries
+
+
+async def test_secondary_account_cannot_be_configured_again(hass, two_account_entry):
+    with patch(
+        "custom_components.spond_tracker.config_flow._validate_and_discover"
+    ) as discover:
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": config_entries.SOURCE_USER},
+            data={CONF_USERNAME: "B@EXAMPLE.COM", CONF_PASSWORD: "pw"},
+        )
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    discover.assert_not_called()
+
+
+async def test_duplicate_secondary_account_across_entries(hass, config_entry):
+    other = MockConfigEntry(
+        version=2,
+        domain=DOMAIN,
+        data={
+            CONF_ACCOUNTS: [{CONF_USERNAME: "second@example.com", CONF_PASSWORD: "pw"}],
+            CONF_MEMBERS: [],
+        },
+    )
+    other.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_POLL_INTERVAL: DEFAULT_POLL_INTERVAL, "action": "add"}
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_USERNAME: "SECOND@example.com", CONF_PASSWORD: "pw"}
+    )
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
