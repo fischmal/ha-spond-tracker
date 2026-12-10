@@ -72,3 +72,7 @@ Native HTTP client for the used Spond endpoints, based on the pinned SDK request
 ### v0.16.0 diagnostic and configuration block (PR #14)
 
 Native refresh button and separate diagnostic device; enum connection status, last-success timestamp retained during failed polls while loaded, and opt-in event/task counters. Credential selectors, setting descriptions and HACS country metadata updated. Existing member entity identities and export schema preserved. Native options-menu restructuring, localized action exceptions and more granular repair causes remain follow-up work; dashboard cards are a separate block. CI and installed validation pending.
+
+### v0.16.0 quality block (PR #15)
+
+Remove legacy SDK dependency, validate event identifiers at the HTTP boundary, extend strict typing, protect future config versions, avoid member names in migration/removal logs, accept task-write 2xx, add fetch-limit repairs and read-only CI permissions. Preserve event IDs, status semantics, last_updated and existing export shape. The installed PR #14 candidate returned the expected event counts/statuses, manual refresh and export succeeded; token longevity and live writes are unverified. Full HA-version matrix, durable fingerprints, structural identity migration, localized action exceptions and native options menu remain open. No measured performance improvement claimed. CI pending.

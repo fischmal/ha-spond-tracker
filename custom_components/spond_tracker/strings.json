@@ -115,6 +115,10 @@
     "cannot_connect": {
       "title": "Cannot connect to Spond",
       "description": "Spond Tracker has failed to connect to Spond for several consecutive polls. Check your internet connection or whether Spond is experiencing an outage. The issue will resolve automatically when connectivity is restored."
+    },
+    "fetch_limit": {
+      "title": "Spond event limit reached",
+      "description": "A fetch reached the event limit. No partial snapshot is published. Shorten the event window or unsent invitation horizon in the integration options. This issue clears after a complete successful poll."
     }
   },
   "entity": {

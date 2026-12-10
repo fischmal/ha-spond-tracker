@@ -238,3 +238,11 @@ async def test_unauthorized_task_write_is_not_replayed(hass, coordinator):
     client.clientsession.put.assert_called_once()
     assert ACCOUNT not in coordinator._tokens
     coordinator.async_request_refresh.assert_not_awaited()
+
+
+async def test_no_content_task_response_is_successful(hass, coordinator):
+    client = _mock_spond(status=204)
+    with patch("custom_components.spond_tracker.coordinator.spond_lib.Spond", return_value=client):
+        await coordinator.async_respond_to_task("alice", "ev1::Drive", True)
+    client.clientsession.put.assert_called_once()
+    coordinator.async_request_refresh.assert_awaited_once()

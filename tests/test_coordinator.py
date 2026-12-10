@@ -10,7 +10,6 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from pytest_homeassistant_custom_component.common import MockConfigEntry
-from spond import AuthenticationError
 
 from custom_components.spond_tracker.const import (
     CONF_ACCOUNTS,
@@ -30,6 +29,7 @@ from custom_components.spond_tracker.coordinator import (
     CoordinatorData,
     SpondDataUpdateCoordinator,
 )
+from custom_components.spond_tracker.spond_client import SpondHTTPError
 
 MOCK_MEMBERS = [{"canonical": "alice", "display_name": "Alice Smith"}]
 MOCK_ACCOUNTS = [{CONF_USERNAME: "user@example.com", CONF_PASSWORD: "secret"}]
@@ -103,9 +103,7 @@ async def test_poll_records_timestamp(mock_spond_cls, hass):
 
 @patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
 async def test_auth_failure_raises_config_entry_auth_failed(mock_spond_cls, hass):
-    mock_spond_cls.return_value = _mock_spond_instance(
-        error=AuthenticationError("credentials rejected")
-    )
+    mock_spond_cls.return_value = _mock_spond_instance(error=SpondHTTPError(401))
     coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
     coord.strings = {}
     with patch.object(coord, "_load_strings", new=AsyncMock()):
@@ -118,9 +116,7 @@ async def test_auth_failure_raises_config_entry_auth_failed(mock_spond_cls, hass
 
 @patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
 async def test_forbidden_also_raises_config_entry_auth_failed(mock_spond_cls, hass):
-    mock_spond_cls.return_value = _mock_spond_instance(
-        error=ValueError("Request failed with status 403: forbidden")
-    )
+    mock_spond_cls.return_value = _mock_spond_instance(error=SpondHTTPError(403))
     coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
     coord.strings = {}
     with patch.object(coord, "_load_strings", new=AsyncMock()):
@@ -609,7 +605,7 @@ async def test_member_collision_does_not_make_entry_unavailable(mock_spond_cls, 
 @patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
 async def test_auth_failure_reset_after_success(mock_spond_cls, hass):
     coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
-    error = AuthenticationError("synthetic login failure")
+    error = SpondHTTPError(401)
     with patch.object(coord, "_load_strings", new=AsyncMock()):
         for _ in range(2):
             mock_spond_cls.return_value = _mock_spond_instance(error=error)
@@ -640,7 +636,7 @@ async def test_partial_auth_failure_reauth_after_retries(mock_spond_cls, hass):
 
     def factory(username, password, **kwargs):
         if username == "other@example.com":
-            return _mock_spond_instance(error=AuthenticationError("synthetic"))
+            return _mock_spond_instance(error=SpondHTTPError(401))
         return _mock_spond_instance()
 
     mock_spond_cls.side_effect = factory
@@ -723,3 +719,24 @@ async def test_session_reused_and_detached_on_shutdown(hass):
     assert coord._session is None
     await coord.async_shutdown()
     session.detach.assert_called_once()
+
+
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_fetch_limit_repair_clears_after_complete_poll(mock_spond_cls, hass):
+    coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    mock_spond_cls.return_value = _mock_spond_instance(events=[_practice_event()])
+    await _do_refresh(coord)
+    previous = coord.data
+    mock_spond_cls.return_value = _mock_spond_instance(
+        events=[{"id": f"e{i}"} for i in range(MAX_EVENTS)]
+    )
+    await _do_refresh(coord)
+    registry = ir.async_get(hass)
+    issue_id = f"fetch_limit_{coord.entry.entry_id}"
+    assert registry.async_get_issue(DOMAIN, issue_id) is not None
+    assert not coord.last_update_success
+    assert coord.data is previous
+    mock_spond_cls.return_value = _mock_spond_instance(events=[_practice_event()])
+    await _do_refresh(coord)
+    assert registry.async_get_issue(DOMAIN, issue_id) is None
+    assert coord.last_update_success

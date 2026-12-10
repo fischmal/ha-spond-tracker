@@ -45,6 +45,9 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Migrate config entry from v1 (flat credentials) to v2 (accounts list)."""
+    if entry.version > 2:
+        _LOGGER.error("Unsupported Spond Tracker configuration version: %s", entry.version)
+        return False
     if entry.version < 2:
         # Deduplicate members by first-name prefix: "bob" and "bob_g"
         # both collapse to canonical "bob" (the v1 code used member-ID
@@ -62,8 +65,8 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         }
         hass.config_entries.async_update_entry(entry, data=new_data, version=2)
         _LOGGER.info(
-            "Migrated Spond Tracker entry to v2 (multi-account); members: %s",
-            [m["canonical"] for m in deduped_members],
+            "Migrated Spond Tracker entry to v2 (multi-account); member count: %d",
+            len(deduped_members),
         )
     return True
 
@@ -175,3 +178,4 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     hass.data.get(f"{DOMAIN}_auth_failures", {}).pop(entry.entry_id, None)
     async_delete_issue(hass, DOMAIN, f"cannot_connect_{entry.entry_id}")
     async_delete_issue(hass, DOMAIN, f"member_name_collision_{entry.entry_id}")
+    async_delete_issue(hass, DOMAIN, f"fetch_limit_{entry.entry_id}")

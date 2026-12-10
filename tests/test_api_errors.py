@@ -1,26 +1,29 @@
-"""Tests for error classification matching the pinned Spond SDK."""
+"""Tests for error classification from the native HTTP client."""
 
 from unittest.mock import MagicMock
 
 import pytest
 from aiohttp import ClientResponseError
-from spond import AuthenticationError
 
 from custom_components.spond_tracker.api_errors import is_auth_error
+from custom_components.spond_tracker.spond_client import SpondHTTPError
 
 
 @pytest.mark.parametrize(
     ("error", "expected"),
     [
-        (AuthenticationError("rejected"), True),
-        (ValueError("Request failed with status 401: rejected"), True),
-        (ValueError("Request failed with status 403: rejected"), True),
+        (SpondHTTPError(401), True),
+        (SpondHTTPError(403), True),
+        (SpondHTTPError(429), False),
+        (SpondHTTPError(503), False),
+        (ValueError("Request failed with status 401: rejected"), False),
+        (ValueError("Request failed with status 403: rejected"), False),
         (ValueError("Request failed with status 500: invalid response"), False),
         (ValueError("invalid event data"), False),
         (TimeoutError("timeout"), False),
     ],
 )
-def test_sdk_error_classification(error, expected):
+def test_native_error_classification(error, expected):
     assert is_auth_error(error) is expected
 
 

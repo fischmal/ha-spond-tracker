@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime, time, timedelta
 from typing import Any, NotRequired, TypedDict, cast
 
-# The unofficial SDK returns heterogeneous, untyped JSON. Keep that boundary
+# The Spond API returns heterogeneous, untyped JSON. Keep that boundary
 # explicit while giving normalized internal records a concrete schema.
 RawRecord = dict[str, Any]
 
