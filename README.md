@@ -215,8 +215,12 @@ empty list. A valid empty list from a successful poll is different.
 Requests are bounded to 60 seconds per account, discovery or task response.
 Reauthentication is requested after three consecutive classified auth
 failures for any account; a successful or non-auth failure resets that
-account's counter. The unofficial SDK cannot always distinguish transient
-token-less login responses from incorrect credentials.
+account's counter. The native HTTP client distinguishes explicit HTTP 401/403 from rate limits,
+server errors and token-less or malformed login responses. Tokens are cached
+in memory per account; reads retry once on HTTP 401, task writes are never
+automatically replayed. Each configuration entry reuses a cookie-free session
+with HA-managed transport. Sessions and tokens are cleared on unload. The
+pinned SDK remains a dependency for legacy error classification in this phase.
 A manual Home Assistant `homeassistant.update_entity` action requests a refresh
 through the coordinator and may be debounced; exporting to an external system
 does not itself refresh Spond. A later successful poll restores availability.

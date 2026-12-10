@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.16.0](https://github.com/fischmal/ha-spond-tracker/compare/v0.15.0...v0.16.0) (in development)
 
+### Added
+- Status-aware native HTTP client for Spond login and event reads.
+- Reuse in-memory account tokens and HA-managed transport; one retry on read HTTP 401.
+
 ### Fixed
+- Treat token-less login responses, HTTP 429 and server failures as transient rather than invalid credentials.
+- Never automatically replay task writes; detach entry sessions on unload or setup failure.
 - Isolate connection repair issues and snooze storage per configuration entry.
 - Scope task snoozes to each member and migrate legacy storage.
 - Preserve tracked members and their entities when removing an account.
