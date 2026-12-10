@@ -154,3 +154,7 @@ The 54-rule matrix above records the earlier evidence inventory, not a certifica
 - R-05: bounded-discovery removal warning documented; structural fix remains open.
 - R-07/R-16: installed HA/export validation remains a release gate; synthetic HA state-transition tests do not prove external Google Sheets/Calendar behavior. R-17: documentation and blueprint corrections in release-readiness PR.
 - Remaining review findings, integration-wide typing and UX improvements are tracked in REVIEW_AND_UX_ROADMAP.md. No official quality tier claimed.
+
+## v0.16.0 evidence update (after PR #16)
+
+The earlier rule matrix is historical, not a current certification. Native HTTP replaces the SDK; HA-managed entry transport, scoped repairs, refresh button, timestamp/enum diagnostic sensors, optional counters, account selectors and native dashboard examples are implemented. Strict typing covers four modules. The baseline CI passed 484 tests with 97.59% statement coverage; initialization is 88.04% and config flow 98.80%. See [release readiness](RELEASE_READINESS_0.16.0.md) for remaining gaps; no quality tier is claimed.
