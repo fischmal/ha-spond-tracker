@@ -466,6 +466,10 @@ action:
         {% endfor %}
 ```
 
+For compact next-event, upcoming events, tasks, diagnostics and mobile layouts,
+see the [native Lovelace dashboard examples](docs/NATIVE_DASHBOARDS.md).
+No custom frontend card is required.
+
 **Dashboard card** — use the `calendar` card and add `calendar.spond_alice`,
 `calendar.spond_bob`, etc. as sources. You get a shared family activity view
 directly on your Home Assistant dashboard, including tasks as separate entries.
