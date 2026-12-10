@@ -11,7 +11,7 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.spond_tracker import async_migrate_entry
+from custom_components.spond_tracker import async_migrate_entry, async_remove_entry
 from custom_components.spond_tracker.const import DOMAIN
 
 
@@ -253,3 +253,24 @@ async def test_future_configuration_version_is_not_migrated(hass):
     assert not await async_migrate_entry(hass, entry)
     assert entry.version == 99
     assert entry.data == {"future": "keep"}
+
+
+async def test_remove_entry_cleans_only_its_own_storage_and_repairs(hass):
+    """Removing one configuration must not affect another account."""
+    entry = MockConfigEntry(domain=DOMAIN, version=2, data={})
+    entry.add_to_hass(hass)
+    hass.data[f"{DOMAIN}_auth_failures"] = {entry.entry_id: 3, "other": 2}
+    with (
+        patch("custom_components.spond_tracker.Store") as store,
+        patch("custom_components.spond_tracker.async_delete_issue") as delete_issue,
+    ):
+        store.return_value.async_remove = AsyncMock()
+        await async_remove_entry(hass, entry)
+        store.return_value.async_remove.assert_awaited_once()
+        assert store.call_args.args[-1].endswith(f".{entry.entry_id}")
+        assert hass.data[f"{DOMAIN}_auth_failures"] == {"other": 2}
+        assert {call.args[-1] for call in delete_issue.call_args_list} == {
+            f"cannot_connect_{entry.entry_id}",
+            f"member_name_collision_{entry.entry_id}",
+            f"fetch_limit_{entry.entry_id}",
+        }
