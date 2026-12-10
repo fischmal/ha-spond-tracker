@@ -5,7 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.15.0](https://github.com/fischmal/ha-spond-tracker/compare/v0.14.0...v0.15.0) (in development)
+## [0.16.0](https://github.com/fischmal/ha-spond-tracker/compare/v0.15.0...v0.16.0) (in development)
+
+### Fixed
+- Isolate connection repair issues and snooze storage per configuration entry.
+- Scope task snoozes to each member and migrate legacy storage.
+- Preserve tracked members and their entities when removing an account.
+- Reject duplicate accounts across entries, ignoring case.
+- Distinguish same-name tasks by ID when present in the same fetched event.
+  Ambiguous legacy task keys must be updated; event UIDs remain unchanged.
+
+## [0.15.0](https://github.com/fischmal/ha-spond-tracker/compare/v0.14.0...v0.15.0) (2026-12-09)
 
 ### Added
 - German translations for configuration, actions, sensor names, repair messages and calendar descriptions.

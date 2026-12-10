@@ -88,8 +88,9 @@ After setup, go to **Options** to:
 - **Days ahead to look for unsent invitations** — default 14, never more than
   the window above.
 - Add a second (or third) Spond account.
-- Remove an account. If rediscovery of any remaining account fails, existing
-  members are kept; review the member selection after connectivity is restored.
+- Remove an account without deleting tracked members. Remove unwanted members
+  explicitly via Manage tracked members. Accounts already configured in another
+  entry cannot be added again (case-insensitive comparison).
 
 ### Polling less overnight
 
@@ -287,7 +288,9 @@ Snoozing is a Home Assistant idea, not a Spond one: Spond knows only accepted,
 declined and unanswered, so "ask me later" is remembered on this side. A
 snoozed task drops out of the sensor's state but stays in the `tasks`
 attribute with a `snoozed_until` timestamp, and reappears when the snooze runs
-out. Answering a task clears any snooze on it.
+out. Answering a task clears the snooze for that member. Snoozes are stored
+per configuration entry and member; existing legacy snoozes are copied and
+migrated against the first complete task snapshot.
 
 ```yaml
 action: spond_tracker.snooze_task
@@ -491,9 +494,13 @@ additions, removals, or changes since the previous poll.
   are suppressed, and a per-entry repair issue explains the limitation.
   Other events remain available. Contradictory responses for the same member
   ID still reject the complete poll. Strangers are matched by member ID.
-- **Account removal** — discovery of remaining accounts is bounded; members
-  with no discoverable events may be removed along with their HA entities.
-  Review tracked members before removing an account.
+- **Account removal** — tracked members and their entities are retained.
+  Remove unwanted members explicitly via Manage tracked members.
+- **Same-name tasks** — when a fetched event contains distinct task IDs with
+  the same name, each actionable task uses an ID-qualified key. Use the current
+  tasks sensor key for actions; old name-only keys are not resolved arbitrarily.
+  Keys and task-calendar UIDs may change as names become ambiguous or unique.
+  Event UIDs and event export fields are unchanged.
 - **Members are discovered from events** — someone with no upcoming events is
   invisible to Spond's API, so they cannot be offered at setup. Re-run
   **Options → Manage tracked members** once their season starts.
