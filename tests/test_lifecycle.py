@@ -5,8 +5,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import ConfigEntryAuthFailed, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -182,3 +183,65 @@ async def test_export_attributes_distinguish_empty_snapshot_from_unavailable(has
         assert recovered.attributes["all_events_count"] == 0
         assert recovered.attributes["last_updated"]
         assert entry.runtime_data.data.polled_at >= previous.polled_at
+
+
+async def test_entry_diagnostics_and_refresh_during_outage(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=2,
+        data={
+            "accounts": [{"username": "user@example.com", "password": "secret"}],
+            "members": [{"canonical": "alice", "display_name": "Alice"}],
+        },
+    )
+    entry.add_to_hass(hass)
+    client = MagicMock()
+    client.get_events = AsyncMock(return_value=[])
+    with patch(
+        "custom_components.spond_tracker.coordinator.spond_lib.Spond",
+        return_value=client,
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        registry = er.async_get(hass)
+        prefix = f"entry:{entry.entry_id}:"
+        status_id = registry.async_get_entity_id("sensor", DOMAIN, prefix + "connection_status")
+        success_id = registry.async_get_entity_id("sensor", DOMAIN, prefix + "last_success")
+        refresh_id = registry.async_get_entity_id("button", DOMAIN, prefix + "refresh")
+        assert status_id and success_id and refresh_id
+        assert hass.states.get(status_id).state == "connected"
+        previous_success = hass.states.get(success_id).state
+        assert registry.async_get(status_id).entity_category is EntityCategory.DIAGNOSTIC
+        assert registry.async_get(refresh_id).entity_category is EntityCategory.CONFIG
+        assert registry.async_get(status_id).device_id == registry.async_get(refresh_id).device_id
+        for key in ("event_count", "task_count"):
+            entity_id = registry.async_get_entity_id("sensor", DOMAIN, prefix + key)
+            assert registry.async_get(entity_id).disabled_by is er.RegistryEntryDisabler.INTEGRATION
+
+        client.get_events.side_effect = OSError("synthetic outage")
+        await entry.runtime_data.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.states.get(status_id).state == "error"
+        assert hass.states.get(success_id).state == previous_success
+        assert hass.states.get(refresh_id).state != "unavailable"
+        with patch.object(entry.runtime_data, "async_request_refresh", new=AsyncMock()) as refresh:
+            await hass.services.async_call(
+                "button", "press", {"entity_id": refresh_id}, blocking=True
+            )
+            refresh.assert_awaited_once()
+
+        # A transition from a generic failure to reauth must not get lost.
+        entry.runtime_data.last_exception = ConfigEntryAuthFailed("synthetic")
+        entry.runtime_data._async_refresh_finished()
+        await hass.async_block_till_done()
+        assert hass.states.get(status_id).state == "reauth_required"
+
+        client.get_events.side_effect = None
+        await entry.runtime_data.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.states.get(status_id).state == "connected"
+        assert hass.states.get(success_id).state >= previous_success
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+        assert registry.async_get_entity_id("button", DOMAIN, prefix + "refresh") == refresh_id
+        assert await hass.config_entries.async_unload(entry.entry_id)

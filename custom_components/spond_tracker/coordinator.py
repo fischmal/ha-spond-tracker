@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 from aiohttp import ClientSession, DummyCookieJar
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.issue_registry import (
@@ -144,6 +144,12 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
             if self._session is not None:
                 self._session.detach()
                 self._session = None
+
+    @callback
+    def _async_refresh_finished(self) -> None:
+        """Publish diagnostic transitions even between consecutive failed polls."""
+        if not self.last_update_success:
+            self.async_update_listeners()
 
     @property
     def language(self) -> str:
