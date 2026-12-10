@@ -30,11 +30,11 @@ class SpondConnectionSensor(SpondEntrySensor):
     """Expose the last poll result, not a continuous connectivity probe."""
 
     _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = ["connected", "error", "reauth_required"]
     _attr_icon = "mdi:cloud-outline"
 
     def __init__(self, coordinator: SpondDataUpdateCoordinator) -> None:
         super().__init__(coordinator, "connection_status")
+        self._attr_options = ["connected", "error", "reauth_required"]
 
     @property
     def native_value(self) -> str:
