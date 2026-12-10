@@ -3,7 +3,6 @@
 
 ruff==0.16.6
 pre-commit==4.6.2
-spond==1.2.1
 pytest-homeassistant-custom-component==0.13.364
 pytest-cov==7.1.0
 mypy==2.4.1

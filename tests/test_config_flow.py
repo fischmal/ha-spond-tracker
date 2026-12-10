@@ -34,6 +34,7 @@ from custom_components.spond_tracker.const import (
     DEFAULT_UNINVITED_HORIZON_DAYS,
     DOMAIN,
 )
+from custom_components.spond_tracker.spond_client import SpondHTTPError
 
 # ── Test data ────────────────────────────────────────────────────────────────
 
@@ -799,7 +800,7 @@ async def test_credential_update_connection_error_is_safe(
         (None, None, CannotConnect),
         ({"error": "invalid"}, None, CannotConnect),
         ([{}], None, CannotConnect),
-        (None, ValueError("Request failed with status 401: sensitive"), InvalidAuth),
+        (None, SpondHTTPError(401), InvalidAuth),
         (None, ValueError("invalid event data"), CannotConnect),
     ],
 )

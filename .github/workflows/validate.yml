@@ -9,6 +9,9 @@ on:
     # Weekly to catch breaking changes in HACS' validator itself.
     - cron: "0 6 * * 1"
 
+permissions:
+  contents: read
+
 jobs:
   hacs:
     name: HACS structure

@@ -6,7 +6,7 @@ tokens are included in exceptions. A borrowed HA session is never closed here.
 
 from collections.abc import Callable
 from datetime import datetime
-from typing import Any
+from typing import cast
 
 import aiohttp
 
@@ -79,7 +79,7 @@ class Spond:
         max_end: datetime,
         max_events: int,
         include_scheduled: bool = False,
-    ) -> Any:
+    ) -> list[dict[str, object]]:
         """Read events; retry exactly once after an explicit expired-token 401."""
         params = {
             "max": str(max_events),
@@ -97,7 +97,7 @@ class Spond:
         await self.login()
         return await self._read_events(params)
 
-    async def _read_events(self, params: dict[str, str]) -> Any:
+    async def _read_events(self, params: dict[str, str]) -> list[dict[str, object]]:
         async with self.clientsession.get(
             f"{self.api_url}sponds/",
             headers=self.auth_headers,
@@ -109,6 +109,12 @@ class Spond:
                     self.token = None
                 raise SpondHTTPError(response.status)
             try:
-                return await response.json()
+                result: object = await response.json()
             except ValueError, aiohttp.ContentTypeError:
                 raise ValueError("Invalid Spond event response") from None
+        if not isinstance(result, list) or not all(
+            isinstance(event, dict) and isinstance(event.get("id"), str) and event["id"]
+            for event in result
+        ):
+            raise ValueError("Invalid Spond event response structure")
+        return cast(list[dict[str, object]], result)

@@ -8,6 +8,9 @@ on:
 # Must track the minimum Python that Home Assistant core requires: the pinned
 # pytest-homeassistant-custom-component follows HA core, and its newer releases
 # declare Requires-Python >= 3.14, so an older pin breaks `pip install` outright.
+permissions:
+  contents: read
+
 env:
   PYTHON_VERSION: "3.14"
 
@@ -136,7 +139,17 @@ jobs:
               "\n".join(manifest["requirements"]) + "\n", encoding="utf-8"
           )
           PY
+      - name: Check whether additional runtime dependencies exist
+        id: runtime
+        run: |
+          if grep -q '[^[:space:]]' runtime-requirements.txt; then
+            echo "has_requirements=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_requirements=false" >> "$GITHUB_OUTPUT"
+            echo "No additional integration-specific runtime requirements."
+          fi
       - name: Audit runtime dependencies
+        if: steps.runtime.outputs.has_requirements == 'true'
         uses: pypa/gh-action-pip-audit@1220774d901786e6f652ae159f7b6bc8fea6d266 # v1.1.0
         with:
           inputs: runtime-requirements.txt
