@@ -245,3 +245,11 @@ async def test_entry_diagnostics_and_refresh_during_outage(hass):
         await hass.async_block_till_done()
         assert registry.async_get_entity_id("button", DOMAIN, prefix + "refresh") == refresh_id
         assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_future_configuration_version_is_not_migrated(hass):
+    entry = MockConfigEntry(domain=DOMAIN, version=99, data={"future": "keep"})
+    entry.add_to_hass(hass)
+    assert not await async_migrate_entry(hass, entry)
+    assert entry.version == 99
+    assert entry.data == {"future": "keep"}

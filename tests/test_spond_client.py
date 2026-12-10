@@ -146,3 +146,17 @@ async def test_standalone_discovery_owns_its_session():
     assert not client.clientsession.closed
     await client.clientsession.close()
     assert client.clientsession.closed
+
+
+@pytest.mark.parametrize("body", [None, {}, [None], [{}], [{"id": 123}], [{"id": ""}]])
+async def test_invalid_event_response_structure_is_rejected(socket_enabled, body):
+    async def events(request):
+        return web.json_response(body)
+
+    app = web.Application()
+    app.router.add_get("/sponds/", events)
+    async with TestServer(app) as server, ClientSession() as session:
+        client = Spond("test@example.com", "secret", session_factory=lambda: session, token="token")
+        client.api_url = str(server.make_url("/"))
+        with pytest.raises(ValueError, match="Invalid Spond event response structure"):
+            await client.get_events(**WINDOW)

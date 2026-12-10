@@ -723,3 +723,24 @@ async def test_session_reused_and_detached_on_shutdown(hass):
     assert coord._session is None
     await coord.async_shutdown()
     session.detach.assert_called_once()
+
+
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_fetch_limit_repair_clears_after_complete_poll(mock_spond_cls, hass):
+    coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    mock_spond_cls.return_value = _mock_spond_instance(events=[_practice_event()])
+    await _do_refresh(coord)
+    previous = coord.data
+    mock_spond_cls.return_value = _mock_spond_instance(
+        events=[{"id": f"e{i}"} for i in range(MAX_EVENTS)]
+    )
+    await _do_refresh(coord)
+    registry = ir.async_get(hass)
+    issue_id = f"fetch_limit_{coord.entry.entry_id}"
+    assert registry.async_get_issue(DOMAIN, issue_id) is not None
+    assert not coord.last_update_success
+    assert coord.data is previous
+    mock_spond_cls.return_value = _mock_spond_instance(events=[_practice_event()])
+    await _do_refresh(coord)
+    assert registry.async_get_issue(DOMAIN, issue_id) is None
+    assert coord.last_update_success

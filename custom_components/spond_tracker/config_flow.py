@@ -95,14 +95,14 @@ def _remove_member_registry_entries(
             ent.unique_id.startswith(f"{entry.entry_id}_{canonical}_") for canonical in canonicals
         ):
             ent_reg.async_remove(ent.entity_id)
-            _LOGGER.debug("Removed entity %s (member no longer tracked)", ent.entity_id)
+            _LOGGER.debug("Removed entity for untracked member")
 
     dev_reg = dr.async_get(hass)
     for canonical in canonicals:
         device = dev_reg.async_get_device(identifiers={(DOMAIN, f"{entry.entry_id}_{canonical}")})
         if device:
             dev_reg.async_update_device(device.id, remove_config_entry_id=entry.entry_id)
-            _LOGGER.debug("Removed device for member %s (no longer tracked)", canonical)
+            _LOGGER.debug("Removed device for untracked member")
 
 
 def _account_configured(hass: HomeAssistant, username: str) -> bool:

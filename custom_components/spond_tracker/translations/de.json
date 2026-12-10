@@ -115,6 +115,10 @@
     "cannot_connect": {
       "title": "Verbindung zu Spond fehlgeschlagen",
       "description": "Spond Tracker konnte bei mehreren aufeinanderfolgenden Abfragen keine vollständigen Daten abrufen. Prüfe die Internetverbindung, den Abfragezeitraum und ob eine Störung bei Spond vorliegt. Die Meldung wird nach einer erfolgreichen Abfrage automatisch geschlossen."
+    },
+    "fetch_limit": {
+      "title": "Spond-Veranstaltungslimit erreicht",
+      "description": "Ein Abruf hat das Veranstaltungslimit erreicht. Unvollständige Daten werden nicht veröffentlicht. Verkürze in den Integrationsoptionen den Veranstaltungszeitraum oder den Zeitraum für noch nicht versendete Einladungen. Die Meldung verschwindet nach einem vollständigen erfolgreichen Abruf."
     }
   },
   "entity": {

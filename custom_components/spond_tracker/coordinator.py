@@ -306,6 +306,16 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
                 )
                 continue
 
+        limit_issue = f"fetch_limit_{self.entry.entry_id}"
+        if incomplete:
+            async_create_issue(
+                self.hass,
+                DOMAIN,
+                limit_issue,
+                is_fixable=False,
+                severity=IssueSeverity.WARNING,
+                translation_key="fetch_limit",
+            )
         if not accounts or successful_accounts != len(accounts) or incomplete:
             if reauth_required:
                 self._auth_failures.clear()
@@ -315,7 +325,7 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
                     "Spond Tracker: complete snapshot unavailable, integration is now unavailable"
                 )
             self._consecutive_failures += 1
-            if self._consecutive_failures >= 3:
+            if self._consecutive_failures >= 3 and not incomplete:
                 async_create_issue(
                     self.hass,
                     DOMAIN,
@@ -340,6 +350,7 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
             async_delete_issue(self.hass, DOMAIN, collision_issue)
 
         self._consecutive_failures = 0
+        async_delete_issue(self.hass, DOMAIN, limit_issue)
         async_delete_issue(self.hass, DOMAIN, f"cannot_connect_{self.entry.entry_id}")
         if not self.last_update_success:
             _LOGGER.info("Spond Tracker: integration is now available again")
@@ -544,7 +555,7 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
                         json={"accepted": accepted},
                         allow_redirects=False,
                     ) as r:
-                        if r.status != 200:
+                        if not 200 <= r.status < 300:
                             if r.status in (401, 403):
                                 s.token = None
                             raise HomeAssistantError(
