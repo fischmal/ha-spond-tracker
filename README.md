@@ -608,3 +608,9 @@ license applies here.
 This fork builds on the original [agjendem/ha-spond-tracker](https://github.com/agjendem/ha-spond-tracker). Fork-specific issues belong in [this repository](https://github.com/fischmal/ha-spond-tracker/issues), not upstream.
 
 Built on top of the unofficial [Olen/Spond](https://github.com/Olen/Spond) Python client.
+
+## Entry-wide controls and diagnostics
+
+Each configuration entry has a separate **Spond Tracker** service device. Its **Refresh now** button uses the coordinator's existing refresh debouncer, including during a temporary outage. **Connection status** reports the result of the last poll (`connected`, `error`, `reauth_required`), not a continuous network test. **Last successful poll** retains the timestamp of the last complete snapshot while the entry remains loaded, even if later polls fail. It is not persisted across restarts. Optional fetched event/task counts are disabled by default; when enabled, they count member records, not globally unique events, and become unavailable on a failed poll. Existing member entities and export attributes are unchanged. The refresh button cannot bypass HA reauthentication or recover an unloaded entry.
+
+Credential forms use masked password fields and existing-account selectors for reauthentication/reconfiguration. Polling options include additional field descriptions. HACS country restriction has been removed; this does not imply acceptance into the default HACS catalog.
