@@ -905,9 +905,7 @@ async def test_deselect_member_removes_device_registration(hass, config_entry):
 
 
 async def test_secondary_account_cannot_be_configured_again(hass, two_account_entry):
-    with patch(
-        "custom_components.spond_tracker.config_flow._validate_and_discover"
-    ) as discover:
+    with patch("custom_components.spond_tracker.config_flow._validate_and_discover") as discover:
         result = await hass.config_entries.flow.async_init(
             DOMAIN,
             context={"source": config_entries.SOURCE_USER},
