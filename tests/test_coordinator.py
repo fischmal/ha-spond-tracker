@@ -670,3 +670,20 @@ async def test_account_timeout_closes_session_and_retains_snapshot(mock_spond_cl
     assert not coord.last_update_success
     assert coord.data is previous
     instance.clientsession.close.assert_awaited_once()
+
+
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_connection_repairs_are_independent_per_entry(mock_spond_cls, hass):
+    first = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    second = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    mock_spond_cls.return_value = _mock_spond_instance(error=OSError("down"))
+    for _ in range(3):
+        await _do_refresh(first)
+    issue_id = f"cannot_connect_{first.entry.entry_id}"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+
+    mock_spond_cls.return_value = _mock_spond_instance()
+    await _do_refresh(second)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+    await _do_refresh(first)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None

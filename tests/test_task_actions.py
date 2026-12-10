@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -14,6 +15,8 @@ from custom_components.spond_tracker.const import (
     CONF_PASSWORD,
     CONF_USERNAME,
     DOMAIN,
+    SNOOZE_STORAGE_KEY,
+    SNOOZE_STORAGE_VERSION,
 )
 from custom_components.spond_tracker.coordinator import (
     CoordinatorData,
@@ -132,7 +135,7 @@ async def test_task_without_ids_is_refused(hass, coordinator) -> None:
 
 
 async def test_answering_clears_a_snooze(hass, coordinator) -> None:
-    coordinator.snoozed = {"ev1::Drive": (dt_util.utcnow() + timedelta(days=1)).isoformat()}
+    coordinator.snoozed = {"alice|ev1::Drive": (dt_util.utcnow() + timedelta(days=1)).isoformat()}
     client = _mock_spond()
     with patch("custom_components.spond_tracker.coordinator.spond_lib.Spond", return_value=client):
         await coordinator.async_respond_to_task("alice", "ev1::Drive", True)
@@ -145,11 +148,11 @@ async def test_answering_clears_a_snooze(hass, coordinator) -> None:
 async def test_snooze_records_deadline(hass, coordinator) -> None:
     until = dt_util.utcnow() + timedelta(hours=4)
     await coordinator.async_snooze_task("alice", "ev1::Drive", until)
-    assert coordinator.snoozed["ev1::Drive"] == until.isoformat()
+    assert coordinator.snoozed["alice|ev1::Drive"] == until.isoformat()
 
 
 async def test_snooze_in_the_past_clears_it(hass, coordinator) -> None:
-    coordinator.snoozed = {"ev1::Drive": (dt_util.utcnow() + timedelta(days=1)).isoformat()}
+    coordinator.snoozed = {"alice|ev1::Drive": (dt_util.utcnow() + timedelta(days=1)).isoformat()}
     await coordinator.async_snooze_task(
         "alice", "ev1::Drive", dt_util.utcnow() - timedelta(seconds=1)
     )
@@ -173,7 +176,7 @@ async def test_apply_snoozes_stamps_and_prunes(hass, coordinator) -> None:
     coordinator._apply_snoozes(tasks)
 
     assert tasks["alice"][0]["snoozed_until"] == future
-    assert set(coordinator.snoozed) == {"ev1::Drive"}
+    assert set(coordinator.snoozed) == {"alice|ev1::Drive"}
 
 
 async def test_apply_snoozes_clears_stamp_when_not_snoozed(hass, coordinator) -> None:
@@ -192,3 +195,32 @@ def test_snoozed_task_is_not_outstanding() -> None:
     )
     assert _is_outstanding(_task(status="declined")) is False
     assert _is_outstanding(_task(cancelled=True)) is False
+
+
+async def test_member_snoozes_are_independent(hass, coordinator):
+    until = dt_util.utcnow() + timedelta(hours=4)
+    coordinator.data.tasks["bob"] = [_task()]
+    await coordinator.async_snooze_task("alice", "ev1::Drive", until)
+    coordinator._apply_snoozes(coordinator.data.tasks)
+    assert coordinator.data.tasks["alice"][0]["snoozed_until"] == until.isoformat()
+    assert coordinator.data.tasks["bob"][0]["snoozed_until"] is None
+
+
+async def test_legacy_snoozes_migrate_independently_per_entry(hass, coordinator):
+    until = (dt_util.utcnow() + timedelta(hours=4)).isoformat()
+    legacy = Store(hass, SNOOZE_STORAGE_VERSION, SNOOZE_STORAGE_KEY)
+    await legacy.async_save({"ev1::Drive": until})
+    await coordinator.async_load_snoozes()
+    coordinator._apply_snoozes(coordinator.data.tasks)
+    await coordinator._snooze_store.async_save(coordinator.snoozed)
+
+    entry = MockConfigEntry(version=2, domain=DOMAIN, data=ENTRY_DATA, options={})
+    entry.add_to_hass(hass)
+    other = SpondDataUpdateCoordinator(hass, entry)
+    await other.async_load_snoozes()
+    other._apply_snoozes({"bob": []})
+    await other._snooze_store.async_save(other.snoozed)
+    assert other.snoozed == {}
+    await coordinator.async_load_snoozes()
+    assert coordinator.snoozed == {"alice|ev1::Drive": until}
+    assert await legacy.async_load() == {"ev1::Drive": until}

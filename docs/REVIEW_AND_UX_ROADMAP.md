@@ -60,3 +60,7 @@ H-1–H-4 remain hypotheses, not confirmed defects. Assess findings and effort b
 ### Optional separate frontend project
 
 Plan a separate `spond-tracker-card` HACS dashboard repository after the integration's 0.16.0 entity contracts are stable. Start with compact next event, meetup, RSVP, optional GPS navigation, status filters and accessible mobile layout, using only HA-provided data. No independent Spond credentials, network polling or mandatory frontend dependency. Consider a visual editor and task/status views after the basic card works. Native Lovelace examples remain supported without installing it. This is a roadmap, not an implemented card.
+
+### v0.16.0 first block (PR #12)
+
+R-02, R-05, R-13 and R-14: entry isolation, explicit member removal, duplicate account checks and member-scoped snoozes. R-06: ID-qualified keys for same-name tasks in one fetched event; identity across changing duplicate sets remains a limitation. Structural member-name disambiguation (R-01 follow-up) and API client/session lifecycle remain separate work. CI and installed validation pending.

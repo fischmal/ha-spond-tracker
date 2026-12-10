@@ -84,7 +84,7 @@
       },
       "remove_account": {
         "title": "Fjern Spond-konto",
-        "description": "Velg kontoen som skal fjernes. Medlemmer som kun finnes på denne kontoen fjernes automatisk.",
+        "description": "Velg kontoen som skal fjernes. Fulgte medlemmer beholdes; fjern uønskede medlemmer separat i medlemsadministrasjonen.",
         "data": {
           "account": "Konto som skal fjernes"
         }
@@ -95,6 +95,7 @@
       "cannot_connect": "Kunne ikke koble til Spond. Sjekk internettforbindelsen og prøv igjen."
     },
     "abort": {
+      "already_configured": "Denne Spond-kontoen er allerede konfigurert.",
       "cannot_connect": "Fikk ikke kontakt med Spond for å hente medlemmer. Sjekk internettforbindelsen og prøv igjen."
     }
   },

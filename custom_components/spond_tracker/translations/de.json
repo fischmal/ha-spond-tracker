@@ -84,7 +84,7 @@
       },
       "remove_account": {
         "title": "Spond-Konto entfernen",
-        "description": "Wähle das zu entfernende Konto aus. Mitglieder, die ausschließlich in diesem Konto gefunden wurden, werden automatisch entfernt.",
+        "description": "Wähle das zu entfernende Konto. Verfolgte Mitglieder bleiben erhalten; entferne nicht benötigte Mitglieder separat in der Mitgliederverwaltung.",
         "data": {
           "account": "Zu entfernendes Konto"
         }
@@ -95,6 +95,7 @@
       "cannot_connect": "Verbindung zu Spond fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut."
     },
     "abort": {
+      "already_configured": "Dieses Spond-Konto ist bereits konfiguriert.",
       "cannot_connect": "Spond war bei der Suche nach Mitgliedern nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut."
     }
   },
