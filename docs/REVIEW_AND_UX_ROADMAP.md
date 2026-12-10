@@ -76,3 +76,7 @@ Native refresh button and separate diagnostic device; enum connection status, la
 ### v0.16.0 quality block (PR #15)
 
 Remove legacy SDK dependency, validate event identifiers at the HTTP boundary, extend strict typing, protect future config versions, avoid member names in migration/removal logs, accept task-write 2xx, add fetch-limit repairs and read-only CI permissions. Preserve event IDs, status semantics, last_updated and existing export shape. The installed PR #14 candidate returned the expected event counts/statuses, manual refresh and export succeeded; token longevity and live writes are unverified. Full HA-version matrix, durable fingerprints, structural identity migration, localized action exceptions and native options menu remain open. No measured performance improvement claimed. CI pending.
+
+### Finalization (PR #17)
+
+Native dashboard examples implemented in PR #16. See [release readiness](RELEASE_READINESS_0.16.0.md) for verified CI evidence and outstanding release gates, and [independent review handoff](CLAUDE_REVIEW_0.16.0.md) for the final review. Deferred architectural work is not marked complete.
