@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.17.0](https://github.com/fischmal/ha-spond-tracker/compare/v0.16.0...v0.17.0) (in development)
+## [0.17.0](https://github.com/fischmal/ha-spond-tracker/compare/v0.16.0...v0.17.0) (release candidate; publication date pending)
 
 ### Reliability
 - Separate API lock wait and network operation timeouts; use HA-managed discovery sessions (#19).
@@ -22,7 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Type configuration flow results and normalized member, event and task records (#24–26).
 - Test HA 2026.3.1, 2026.9.1 and 2026.10.4 in CI; report per-module and branch-inclusive coverage (#20).
 - Add lifecycle, stale-task, snapshot-removal and localization regression checks.
-- Full-package strict mypy is a mandatory CI check; independent review of #26 reported zero errors.
+- Full-package strict mypy is a mandatory CI check; PR #27 passed with zero errors across all 15 modules.
+- PR #27 passed 497 tests per supported CI environment, 98.71% statement coverage, 97.89% branch-inclusive coverage and 100% Config Flow statement coverage.
 - Add a checked-in synthetic golden export comparison, credential-dialog race tests and a task-write timeout regression test.
 
 ### Compatibility and limitations
@@ -31,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Never delete external calendar events solely because they disappeared from a bounded snapshot.
 - Restart comparison baselines are not persisted; changes during downtime are not replayed.
 - No official Home Assistant quality tier is claimed.
+- Document fork maintenance, AI-assisted development and upstream attribution in CONTRIBUTORS.md.
 
 ## [0.16.0](https://github.com/fischmal/ha-spond-tracker/compare/v0.15.0...v0.16.0) (in development)
 

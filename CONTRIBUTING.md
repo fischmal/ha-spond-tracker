@@ -48,7 +48,7 @@ or `BREAKING CHANGE:` marker) drive automation.
 1. Merge reviewed PRs only after CI passes.
 2. Keep the integration manifest and release-please manifest aligned with the
    intended release version; update the changelog.
-3. Run the pre-release checks in [release readiness](docs/RELEASE_READINESS_0.15.0.md).
+3. Run the pre-release checks in [release readiness](docs/RELEASE_READINESS_0.17.0.md).
 4. The maintainer creates a GitHub Release and matching tag on the verified
    commit. The release-please workflow is manual-dispatch only and is not
    required for this fork's manual release process.
