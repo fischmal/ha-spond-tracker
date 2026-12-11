@@ -528,9 +528,8 @@ additions, removals, or changes since the previous poll.
 - **Poll-based change detection** — event bus events (`spond_event_added`,
   etc.) are fired between polls, not in real time. Expect up to one
   poll-interval of delay.
-- **Spond API** — this integration uses the unofficial [Olen/Spond](https://github.com/Olen/Spond) Python client.
-  Spond has no public API, so breaking changes in the app
-  backend may require an update to the library.
+- **Spond API** — this integration uses a native asynchronous HTTP client for the unofficial Spond API, informed by the earlier [Olen/Spond](https://github.com/Olen/Spond) client.
+  Backend changes may require an integration update.
 
 ## Recorder / history
 
@@ -600,9 +599,9 @@ pytest --cov=custom_components.spond_tracker --cov-report=term-missing
 mypy
 ```
 
-CI enforces at least 95% overall statement coverage and strict mypy checks
-for the pure helper and localization modules. The latter is an incremental
-scope, including the HTTP client and error classifier, not a claim that the full integration is strictly typed. CI also
+CI enforces at least 95% overall statement coverage and strict mypy across
+all integration modules. The test matrix covers HA 2026.3.1, 2026.9.1 and
+2026.10.4, including a synthetic golden-export regression test. CI also
 validates HACS/Hassfest and translations. The runtime dependency audit skips installation when the manifest has no additional requirements; it does not audit the entire HA environment.
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for commit conventions and the
@@ -610,15 +609,14 @@ release workflow.
 
 ## License
 
-GPL-3.0 — see [LICENSE](./LICENSE). This project depends on
-[Olen/Spond](https://github.com/Olen/Spond) which is GPL-3.0, so the same
-license applies here.
+GPL-3.0 — see [LICENSE](./LICENSE). The fork retains the upstream license
+and attribution; the external Olen/Spond runtime dependency was removed in v0.16.0.
 
 ## Acknowledgements
 
 This fork builds on the original [agjendem/ha-spond-tracker](https://github.com/agjendem/ha-spond-tracker). Fork-specific issues belong in [this repository](https://github.com/fischmal/ha-spond-tracker/issues), not upstream.
 
-Built on top of the unofficial [Olen/Spond](https://github.com/Olen/Spond) Python client.
+The fork is maintained by [fischmal](https://github.com/fischmal), with AI-assisted development using ChatGPT (OpenAI) and independent reviews using Claude (Anthropic). See [Contributors and acknowledgements](CONTRIBUTORS.md) for roles and upstream credits.
 
 ## Entry-wide controls and diagnostics
 
