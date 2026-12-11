@@ -114,8 +114,11 @@ async def test_decline_sends_accepted_false(hass, coordinator) -> None:
 
 
 async def test_unknown_task_is_reported(hass, coordinator) -> None:
-    with pytest.raises(HomeAssistantError, match="No Spond task"):
+    with pytest.raises(HomeAssistantError, match="No matching Spond task") as error:
         await coordinator.async_respond_to_task("alice", "ev1::Nope", True)
+    assert error.value.translation_domain == DOMAIN
+    assert error.value.translation_key == "unknown_task"
+    assert "ev1::Nope" not in str(error.value)
 
 
 async def test_rejected_response_raises(hass, coordinator) -> None:
@@ -130,8 +133,10 @@ async def test_rejected_response_raises(hass, coordinator) -> None:
 async def test_task_without_ids_is_refused(hass, coordinator) -> None:
     """A task seen before ids were recorded cannot be answered blindly."""
     coordinator.data = CoordinatorData(events={"alice": []}, tasks={"alice": [_task(task_id=None)]})
-    with pytest.raises(HomeAssistantError, match="missing the account or"):
+    with pytest.raises(HomeAssistantError, match="assignment information is missing") as error:
         await coordinator.async_respond_to_task("alice", "ev1::Drive", True)
+    assert error.value.translation_domain == DOMAIN
+    assert error.value.translation_key == "missing_assignment"
 
 
 async def test_answering_clears_a_snooze(hass, coordinator) -> None:
@@ -160,8 +165,10 @@ async def test_snooze_in_the_past_clears_it(hass, coordinator) -> None:
 
 
 async def test_snoozing_an_unknown_task_is_reported(hass, coordinator) -> None:
-    with pytest.raises(HomeAssistantError, match="No Spond task"):
+    with pytest.raises(HomeAssistantError, match="No matching Spond task") as error:
         await coordinator.async_snooze_task("alice", "ev1::Nope", dt_util.utcnow())
+    assert error.value.translation_domain == DOMAIN
+    assert error.value.translation_key == "unknown_task"
 
 
 async def test_apply_snoozes_stamps_and_prunes(hass, coordinator) -> None:
