@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, OptionsFlow
+from homeassistant.config_entries import ConfigFlow, OptionsFlow
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
@@ -38,6 +38,7 @@ from .const import (
     DEFAULT_UNINVITED_HORIZON_DAYS,
     DOMAIN,
 )
+from .models import SpondConfigEntry
 from .spond_helpers import members_from_events
 
 _LOGGER = logging.getLogger(__name__)
@@ -84,7 +85,7 @@ async def _validate_and_discover(hass: HomeAssistant, username: str, password: s
 
 
 def _remove_member_registry_entries(
-    hass: HomeAssistant, entry: ConfigEntry, canonicals: list[str]
+    hass: HomeAssistant, entry: SpondConfigEntry, canonicals: list[str]
 ) -> None:
     """Drop entities and devices for members that are no longer tracked."""
     if not canonicals:
@@ -313,7 +314,7 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     @callback
-    def async_get_options_flow(config_entry: ConfigEntry) -> SpondTrackerOptionsFlow:
+    def async_get_options_flow(config_entry: SpondConfigEntry) -> SpondTrackerOptionsFlow:
         return SpondTrackerOptionsFlow()
 
 
