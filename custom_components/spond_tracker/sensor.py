@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta
+from typing import Any
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.core import HomeAssistant
@@ -16,14 +17,14 @@ from .const import CONF_MEMBERS, DOMAIN
 from .coordinator import SpondDataUpdateCoordinator
 from .entry_sensors import SpondConnectionSensor, SpondCountSensor, SpondLastSuccessSensor
 from .models import SpondConfigEntry
-from .spond_helpers import device_name_for
+from .spond_helpers import EventRecord, MemberRecord, TaskRecord, device_name_for
 
 _LOGGER = logging.getLogger(__name__)
 
 PARALLEL_UPDATES = 0
 
 
-def _is_outstanding(task: dict) -> bool:
+def _is_outstanding(task: TaskRecord) -> bool:
     """True while a task still needs an answer or an appearance from the member."""
     return (
         not task.get("cancelled")
@@ -73,7 +74,7 @@ class SpondEventsSensor(CoordinatorEntity[SpondDataUpdateCoordinator], SensorEnt
         {"all_events", "upcoming_events", "today_events", "next_event", "last_updated"}
     )
 
-    def __init__(self, coordinator: SpondDataUpdateCoordinator, member_cfg: dict) -> None:
+    def __init__(self, coordinator: SpondDataUpdateCoordinator, member_cfg: MemberRecord) -> None:
         super().__init__(coordinator)
         self._member = member_cfg
         self._canonical = member_cfg["canonical"]
@@ -86,7 +87,7 @@ class SpondEventsSensor(CoordinatorEntity[SpondDataUpdateCoordinator], SensorEnt
             entry_type=DeviceEntryType.SERVICE,
         )
 
-    def _events_today(self) -> list[dict]:
+    def _events_today(self) -> list[EventRecord]:
         """Return the visible events that occur today, in local time.
 
         Membership is decided by overlap with today, not by start time: an
@@ -99,7 +100,7 @@ class SpondEventsSensor(CoordinatorEntity[SpondDataUpdateCoordinator], SensorEnt
         today_start = now_local.replace(hour=0, minute=0, second=0, microsecond=0)
         today_end = today_start + timedelta(days=1)
 
-        today: list[dict] = []
+        today: list[EventRecord] = []
         for ev in self.coordinator.data.events.get(self._canonical, []):
             if ev.get("status") in ("cancelled", "declined"):
                 continue
@@ -120,7 +121,7 @@ class SpondEventsSensor(CoordinatorEntity[SpondDataUpdateCoordinator], SensorEnt
         return len(self._events_today())
 
     @property
-    def extra_state_attributes(self) -> dict:
+    def extra_state_attributes(self) -> dict[str, Any]:
         if self.coordinator.data is None:
             return {}
         evs = self.coordinator.data.events.get(self._canonical, [])
@@ -151,7 +152,7 @@ class SpondTasksSensor(CoordinatorEntity[SpondDataUpdateCoordinator], SensorEnti
     # Task details may also be large and contain personal information.
     _unrecorded_attributes = frozenset({"tasks"})
 
-    def __init__(self, coordinator: SpondDataUpdateCoordinator, member_cfg: dict) -> None:
+    def __init__(self, coordinator: SpondDataUpdateCoordinator, member_cfg: MemberRecord) -> None:
         super().__init__(coordinator)
         self._member = member_cfg
         self._canonical = member_cfg["canonical"]
@@ -176,7 +177,7 @@ class SpondTasksSensor(CoordinatorEntity[SpondDataUpdateCoordinator], SensorEnti
         return sum(1 for t in tasks if _is_outstanding(t))
 
     @property
-    def extra_state_attributes(self) -> dict:
+    def extra_state_attributes(self) -> dict[str, Any]:
         if self.coordinator.data is None:
             return {}
         tasks = self.coordinator.data.tasks.get(self._canonical, [])
