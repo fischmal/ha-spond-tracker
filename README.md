@@ -244,12 +244,20 @@ A task's `status` is `accepted`, `unanswered`, or `declined` — Spond asks name
 | Event | Fired when | Key fields |
 |-------|-----------|------------|
 | `spond_event_added` | New event appears between polls | `member`, `title`, `start`, `status`, `uid` |
-| `spond_event_removed` | Event disappears from the fetched/filtered snapshot; not a cancellation | `member`, `title`, `start`, `uid` |
+| `spond_event_removed` | Event disappears from the fetched/filtered snapshot; not a cancellation | `member`, `title`, `start`, `uid`, `reason` |
 | `spond_event_changed` | Field changed (title, time, location, status) | `member`, `title`, `start`, `changed_fields`, `uid` |
 | `spond_event_cancelled` | Event flipped to cancelled | `member`, `title`, `start`, `location`, `uid` |
 | `spond_task_assigned` | New task assigned to member | `member`, `title`, `start`, `task`, `status`, `uid` |
 
 `member` is the lowercased first name (e.g. `alice`).
+
+`reason: snapshot_missing` means only that an event is no longer present in a
+successful bounded snapshot. It does not prove deletion or cancellation.
+Never delete an external calendar entry solely on this signal. The first
+successful poll after setup/reload establishes a new comparison baseline;
+changes during downtime are not replayed. Task responses are rejected while
+the snapshot is unavailable or if the selected task changes while waiting
+for the API lock. Refresh and select the task again in that case.
 
 ### Example automation
 
