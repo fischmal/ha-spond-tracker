@@ -172,3 +172,41 @@ The earlier rule matrix is historical, not a current certification. Native HTTP 
 - Setup, unload, migration, coordinator, platform setup, diagnostics and options-flow entry annotations use that alias; action target resolution narrows the entry after validating its domain and loaded state.
 - Runtime storage, configuration version, entity identifiers and export schema are unchanged. This addresses the remaining typed-entry requirement of `runtime-data`, subject to CI and final quality review.
 - Strict mypy includes the new models module; integration-wide strict typing remains open. Historical coverage and typing measurements above are not updated until new results are available.
+
+
+## v0.17.0 candidate reassessment (2026-12-11)
+
+Measured baseline: PR #25 head `b03db7a5bb1982b801c96a5f2b68b1a313dd0dff`,
+[Lint CI](https://github.com/fischmal/ha-spond-tracker/actions/runs/48741721251).
+493 tests passed on each of HA 2026.3.1, 2026.9.1 and 2026.10.4.
+Statement coverage 98.42% (1370/1392), branch-inclusive coverage 97.57%;
+all measured modules exceed 95% statement coverage, Config Flow 99.20%.
+Five-module strict mypy passed; full-package strict mypy reported 33 errors
+in six files, down from 94 in the independent v0.16 review. PR #26 addresses
+those diagnostics; its results are pending. HACS, Hassfest, Ruff, translation
+parity and runtime dependency check passed (no additional runtime requirements).
+
+The historical 54-rule matrix above remains evidence, not certification.
+Current deltas and outstanding items:
+
+| Rule | Candidate disposition |
+| --- | --- |
+| runtime-data | Evidence: typed shared entry and runtime coordinator (#23). |
+| config-flow-test-coverage | Partial: 99.20%, not 100%; two missing lines. |
+| test-coverage | Evidence: every measured module >95% statements in PR #25; recheck candidate. |
+| action-exceptions / exception-translations | Evidence: localized errors, validation and regression assertions (#22); independently review completeness. |
+| icon-translations | Evidence: state-specific diagnostic and refresh icons (#22); live rendering pending. |
+| docs-data-update | Evidence: snapshot_missing reason and restart semantics documented (#21). |
+| inject-websession | Evidence: HA transport and discovery sessions (#19); audit isolation/ownership. |
+| strict-typing | Pending: full-package findings addressed in #26; require fresh zero-error result before claiming. |
+| appropriate-polling / log-when-unavailable | Partial: Retry-After and duplicate logs remain. |
+| config-flow / docs-configuration-parameters | Partial: native menu and descriptions remain. |
+| reauthentication-flow / reconfiguration-flow | Partial: incorrect-password UI check reported successful; multi-account recovery needs verification. |
+| dynamic-devices / stale-devices | Intentional deviation: explicit member selection; bounded discovery cannot prove absence. |
+| docs-supported-devices / docs-triggers | Partial: verify applicability and documentation. |
+
+Unchanged rules retain their prior evidence or candidate N/A status; no blanket
+upgrade to a tier. Stable task identity migration, persistent fingerprints,
+golden export fixture, SHA pinning, Markdown escaping, multi-entry naming and
+dashboard privacy review remain backlog. Do not sacrifice export safety for a
+Gold rule. See RELEASE_READINESS_0.17.0.md and CLAUDE_REVIEW_0.17.0.md.
