@@ -405,7 +405,9 @@ class SpondTrackerOptionsFlow(OptionsFlow):
             description_placeholders={"accounts": account_labels},
         )
 
-    async def async_step_add_account(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+    async def async_step_add_account(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
             new_username = user_input[CONF_USERNAME]
