@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import UpdateFailed
@@ -740,3 +741,29 @@ async def test_fetch_limit_repair_clears_after_complete_poll(mock_spond_cls, has
     await _do_refresh(coord)
     assert registry.async_get_issue(DOMAIN, issue_id) is None
     assert coord.last_update_success
+
+
+async def test_api_lock_wait_has_separate_timeout(hass):
+    coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    async with coord._api_lock:
+        with (
+            patch("custom_components.spond_tracker.coordinator.API_LOCK_TIMEOUT_SECONDS", 0.01),
+            pytest.raises(HomeAssistantError, match="busy"),
+        ):
+            async with coord._api_operation():
+                pytest.fail("API operation must not start while the lock is held")
+        assert coord._api_lock.locked()
+    async with coord._api_operation():
+        assert coord._api_lock.locked()
+    assert not coord._api_lock.locked()
+
+
+async def test_network_timeout_releases_api_lock(hass):
+    coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    with (
+        patch("custom_components.spond_tracker.coordinator.API_TIMEOUT_SECONDS", 0.01),
+        pytest.raises(TimeoutError),
+    ):
+        async with coord._api_operation():
+            await asyncio.Event().wait()
+    assert not coord._api_lock.locked()
