@@ -91,7 +91,9 @@ SNOOZE_SCHEMA = vol.Schema(
 )
 
 
-def _resolve_members(hass: HomeAssistant, entity_ids: list[str]) -> list[tuple[SpondDataUpdateCoordinator, str]]:
+def _resolve_members(
+    hass: HomeAssistant, entity_ids: list[str]
+) -> list[tuple[SpondDataUpdateCoordinator, str]]:
     """Map targeted entities to (coordinator, canonical) pairs.
 
     Any entity of a tracked member identifies that member, so a dashboard can
