@@ -197,7 +197,9 @@ async def _async_reload_entry(hass: HomeAssistant, entry: SpondConfigEntry) -> N
 
 async def async_remove_entry(hass: HomeAssistant, entry: SpondConfigEntry) -> None:
     """Remove only this entry's persisted state and repair issues."""
-    store = Store(hass, SNOOZE_STORAGE_VERSION, f"{SNOOZE_STORAGE_KEY}.{entry.entry_id}")
+    store: Store[dict[str, str]] = Store(
+        hass, SNOOZE_STORAGE_VERSION, f"{SNOOZE_STORAGE_KEY}.{entry.entry_id}"
+    )
     await store.async_remove()
     hass.data.get(f"{DOMAIN}_auth_failures", {}).pop(entry.entry_id, None)
     async_delete_issue(hass, DOMAIN, f"cannot_connect_{entry.entry_id}")
