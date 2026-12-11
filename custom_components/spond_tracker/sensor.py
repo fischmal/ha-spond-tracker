@@ -6,7 +6,6 @@ import logging
 from datetime import datetime, timedelta
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -16,6 +15,7 @@ from homeassistant.util import dt as dt_util
 from .const import CONF_MEMBERS, DOMAIN
 from .coordinator import SpondDataUpdateCoordinator
 from .entry_sensors import SpondConnectionSensor, SpondCountSensor, SpondLastSuccessSensor
+from .models import SpondConfigEntry
 from .spond_helpers import device_name_for
 
 _LOGGER = logging.getLogger(__name__)
@@ -45,10 +45,10 @@ def _parse_local(value: object) -> datetime | None:
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: SpondConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    coordinator: SpondDataUpdateCoordinator = entry.runtime_data
+    coordinator = entry.runtime_data
     members = entry.data.get(CONF_MEMBERS, [])
     entities: list[SensorEntity] = [
         SpondConnectionSensor(coordinator),
