@@ -34,7 +34,7 @@
       }
     },
     "error": {
-      "invalid_auth": "Ugyldig e-post/telefonnummer eller passord.",
+      "invalid_auth": "Ugyldig e-postadresse, telefonnummer eller passord.",
       "cannot_connect": "Kunne ikke koble til Spond. Sjekk internettforbindelsen og prøv igjen.",
       "unknown_account": "Velg en Spond-konto som allerede er konfigurert."
     },
@@ -99,12 +99,13 @@
       }
     },
     "error": {
-      "invalid_auth": "Ugyldig e-postadresse eller passord.",
+      "invalid_auth": "Ugyldig e-postadresse, telefonnummer eller passord.",
       "cannot_connect": "Kunne ikke koble til Spond. Sjekk internettforbindelsen og prøv igjen."
     },
     "abort": {
       "already_configured": "Denne Spond-kontoen er allerede konfigurert.",
-      "cannot_connect": "Fikk ikke kontakt med Spond for å hente medlemmer. Sjekk internettforbindelsen og prøv igjen."
+      "cannot_connect": "Fikk ikke kontakt med Spond for å hente medlemmer. Sjekk internettforbindelsen og prøv igjen.",
+      "account_remove_invalid": "Den siste kontoen kan ikke fjernes, eller den valgte kontoen finnes ikke lenger."
     }
   },
   "issues": {
@@ -200,6 +201,44 @@
           "description": "Vær stille fram til dette tidspunktet. Kan ikke kombineres med varighet."
         }
       }
+    }
+  },
+  "exceptions": {
+    "invalid_entity": {
+      "message": "{entity_id} er ikke en Spond Tracker-entitet."
+    },
+    "wrong_integration": {
+      "message": "{entity_id} tilhører ikke Spond Tracker."
+    },
+    "not_loaded": {
+      "message": "Spond Tracker er ikke lastet for {entity_id}."
+    },
+    "unknown_member": {
+      "message": "Kan ikke avgjøre hvilket medlem {entity_id} tilhører."
+    },
+    "api_busy": {
+      "message": "Spond Tracker er opptatt. Prøv igjen senere."
+    },
+    "unloading": {
+      "message": "Spond Tracker er i ferd med å avsluttes."
+    },
+    "unknown_task": {
+      "message": "Fant ingen tilsvarende Spond-oppgave. Oppdater og velg oppgaven på nytt."
+    },
+    "missing_assignment": {
+      "message": "Nødvendig konto- eller tildelingsinformasjon mangler. Oppdater og prøv igjen."
+    },
+    "data_unavailable": {
+      "message": "Spond-data er utilgjengelige. Oppdater før du svarer på en oppgave."
+    },
+    "task_changed": {
+      "message": "Spond-oppgaven har endret seg. Oppdater og velg den på nytt."
+    },
+    "response_rejected": {
+      "message": "Spond avviste svaret på oppgaven (HTTP {status})."
+    },
+    "response_failed": {
+      "message": "Kunne ikke kontakte Spond for å svare på oppgaven. Prøv igjen senere."
     }
   }
 }
