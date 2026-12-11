@@ -51,9 +51,7 @@ class CannotConnect(Exception):
     """Raised when we can't reach Spond."""
 
 
-async def _validate_and_discover(
-    hass: HomeAssistant, username: str, password: str
-) -> list[dict]:
+async def _validate_and_discover(hass: HomeAssistant, username: str, password: str) -> list[dict]:
     """Authenticate with Spond and return one entry per trackable person.
 
     Deduplicates by first name (canonical): the same child may have separate
