@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from typing import Any, cast
 
 from aiohttp import ClientSession, DummyCookieJar
 from homeassistant.core import HomeAssistant, callback
@@ -50,6 +51,8 @@ from .const import (
 from .models import SpondConfigEntry
 from .spond_helpers import (
     EventRecord,
+    MemberRecord,
+    RawRecord,
     TaskRecord,
     event_fingerprint,
     next_poll_minutes,
@@ -101,8 +104,8 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         self._api_lock = asyncio.Lock()
         self._tokens: dict[str, str] = {}
         self._closed = False
-        self._previous_fingerprints: dict[str, dict[str, dict]] = {}
-        self.strings: dict = {}
+        self._previous_fingerprints: dict[str, dict[str, RawRecord]] = {}
+        self.strings: dict[str, Any] = {}
         self._strings_lang: str = ""
         self._consecutive_failures: int = 0
         # Setup retries create a new coordinator; keep the counters per entry
@@ -110,7 +113,7 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         self._auth_failures: dict[str, int] = hass.data.setdefault(
             f"{DOMAIN}_auth_failures", {}
         ).setdefault(entry.entry_id, {})
-        self._snooze_store: Store = Store(
+        self._snooze_store: Store[dict[str, str]] = Store(
             hass, SNOOZE_STORAGE_VERSION, f"{SNOOZE_STORAGE_KEY}.{entry.entry_id}"
         )
         # canonical|task_uid_key -> ISO timestamp until which the task is hushed
@@ -148,7 +151,7 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
             )
         return self._session
 
-    def _client(self, account: dict) -> spond_lib.Spond:
+    def _client(self, account: dict[str, str]) -> spond_lib.Spond:
         if self._closed:
             raise HomeAssistantError(
                 "Spond integration is unloading",
@@ -197,8 +200,8 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
             self.strings = strings
             self._strings_lang = lang
 
-    def _get_accounts(self) -> list[dict]:
-        return self.entry.data.get(CONF_ACCOUNTS, [])
+    def _get_accounts(self) -> list[dict[str, str]]:
+        return cast(list[dict[str, str]], self.entry.data.get(CONF_ACCOUNTS, []))
 
     def _apply_poll_interval(self) -> None:
         """Pick the interval for the next poll from the time of day.
@@ -224,7 +227,7 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
     async def _async_update_data(self) -> CoordinatorData:
         self._apply_poll_interval()
         await self._load_strings()
-        tracked_members: list[dict] = self.entry.data.get(CONF_MEMBERS, [])
+        tracked_members: list[MemberRecord] = self.entry.data.get(CONF_MEMBERS, [])
         canonical_names = {m["canonical"] for m in tracked_members}
 
         events_per_member: dict[str, list[EventRecord]] = {
@@ -270,7 +273,7 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
                     s = self._client(acc)
                     try:
                         now_utc = datetime.now(UTC)
-                        batches: list[list[dict]] = []
+                        batches: list[list[RawRecord]] = []
                         for label, days, scheduled in fetches:
                             raw_events = await s.get_events(
                                 min_end=now_utc,
@@ -503,14 +506,16 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         stored = await self._snooze_store.async_load()
         if stored is None:
             # Keep the legacy store intact so every existing entry can migrate.
-            legacy = Store(self.hass, SNOOZE_STORAGE_VERSION, SNOOZE_STORAGE_KEY)
+            legacy: Store[dict[str, str]] = Store(
+                self.hass, SNOOZE_STORAGE_VERSION, SNOOZE_STORAGE_KEY
+            )
             stored = await legacy.async_load()
             self.snoozed = dict(stored) if isinstance(stored, dict) else {}
             await self._snooze_store.async_save(self.snoozed)
         else:
             self.snoozed = dict(stored) if isinstance(stored, dict) else {}
 
-    def _apply_snoozes(self, tasks_data: dict[str, list[dict]]) -> None:
+    def _apply_snoozes(self, tasks_data: dict[str, list[TaskRecord]]) -> None:
         """Stamp `snoozed_until` on tasks and forget snoozes that have run out.
 
         A snooze that has expired, or whose task has disappeared from Spond, is
@@ -526,7 +531,7 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
                 # that behavior once, then keep each member independent.
                 until = self.snoozed.get(key, self.snoozed.get(uid))
                 parsed = dt_util.parse_datetime(until) if isinstance(until, str) else None
-                if parsed and parsed.tzinfo is not None and parsed > now:
+                if until is not None and parsed and parsed.tzinfo is not None and parsed > now:
                     kept[key] = until
                 task["snoozed_until"] = kept.get(key)
 

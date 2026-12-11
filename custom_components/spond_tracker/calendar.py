@@ -190,17 +190,19 @@ class SpondCalendarEntity(CoordinatorEntity[SpondDataUpdateCoordinator], Calenda
 
         if ev.get("all_tasks"):
             lines = [self._t("calendar.all_tasks_header")]
-            for t in ev["all_tasks"]:
-                assigned = t.get("assigned") or []
-                if t.get("required"):
-                    status_str = f"{len(assigned)}/{t['required']}" + (
-                        f" — {self._t('calendar.open_slot')}" if t["is_open"] else ""
+            for all_task in ev["all_tasks"]:
+                assigned = all_task.get("assigned") or []
+                if all_task.get("required"):
+                    status_str = f"{len(assigned)}/{all_task['required']}" + (
+                        f" — {self._t('calendar.open_slot')}" if all_task["is_open"] else ""
                     )
                 else:
                     status_str = f"{len(assigned)} {self._t('calendar.signed_up_suffix')}"
                 names = f": {', '.join(assigned)}" if assigned else ""
-                adults = f" ({self._t('calendar.adults_only')})" if t.get("adults_only") else ""
-                lines.append(f"  • {t['name']} [{status_str}]{adults}{names}")
+                adults = (
+                    f" ({self._t('calendar.adults_only')})" if all_task.get("adults_only") else ""
+                )
+                lines.append(f"  • {all_task['name']} [{status_str}]{adults}{names}")
             desc_parts.append("\n".join(lines))
 
         return CalendarEvent(

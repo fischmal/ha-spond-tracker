@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.17.0](https://github.com/fischmal/ha-spond-tracker/compare/v0.16.0...v0.17.0) (in development)
+
+### Reliability
+- Separate API lock wait and network operation timeouts; use HA-managed discovery sessions (#19).
+- Mark disappearance from a successful bounded snapshot with `reason: snapshot_missing`; this is not a cancellation (#21).
+- Reject task responses when the snapshot is unavailable or the selected task changes while waiting for the API lock (#21).
+
+### UX and localization
+- Localize action and lifecycle errors in English, German and Norwegian; omit unnecessary internal task identifiers (#22).
+- Use state-specific connection icons and central diagnostic icon definitions.
+- Clarify invalid credential and last-account removal feedback.
+
+### Architecture and quality
+- Add a typed configuration entry shared by the coordinator, platforms and diagnostics (#23).
+- Type configuration flow results and normalized member, event and task records (#24–26).
+- Test HA 2026.3.1, 2026.9.1 and 2026.10.4 in CI; report per-module and branch-inclusive coverage (#20).
+- Add lifecycle, stale-task, snapshot-removal and localization regression checks.
+- Report full-package strict mypy diagnostics; resolve measured findings in the release candidate, subject to CI.
+
+### Compatibility and limitations
+- No intended changes to entity IDs, event UIDs, task keys or the `all_events` export schema.
+- Never delete external calendar events solely because they disappeared from a bounded snapshot.
+- Restart comparison baselines are not persisted; changes during downtime are not replayed.
+- No official Home Assistant quality tier is claimed.
+
 ## [0.16.0](https://github.com/fischmal/ha-spond-tracker/compare/v0.15.0...v0.16.0) (in development)
 
 ### Added
