@@ -13,8 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reject task responses when the snapshot is unavailable or the selected task changes while waiting for the API lock (#21).
 
 ### UX and localization
-- Localize action and lifecycle errors in English, German and Norwegian; omit unnecessary internal task identifiers (#22).
-- Use state-specific connection icons and central diagnostic icon definitions.
+- Localize action and coordinator lifecycle errors in English, German and Norwegian; omit unnecessary internal task identifiers (#22, #27).
+- Use state-specific connection icons, central diagnostic icon definitions and icons for both actions.
 - Clarify invalid credential and last-account removal feedback.
 
 ### Architecture and quality
@@ -22,10 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Type configuration flow results and normalized member, event and task records (#24–26).
 - Test HA 2026.3.1, 2026.9.1 and 2026.10.4 in CI; report per-module and branch-inclusive coverage (#20).
 - Add lifecycle, stale-task, snapshot-removal and localization regression checks.
-- Report full-package strict mypy diagnostics; resolve measured findings in the release candidate, subject to CI.
+- Full-package strict mypy is a mandatory CI check; independent review of #26 reported zero errors.
+- Add a checked-in synthetic golden export comparison, credential-dialog race tests and a task-write timeout regression test.
 
 ### Compatibility and limitations
 - No intended changes to entity IDs, event UIDs, task keys or the `all_events` export schema.
+- Three diagnostic/control entities no longer expose a static `icon` state attribute; icons are resolved from `icons.json`. Templates reading that attribute may need adjustment.
 - Never delete external calendar events solely because they disappeared from a bounded snapshot.
 - Restart comparison baselines are not persisted; changes during downtime are not replayed.
 - No official Home Assistant quality tier is claimed.
