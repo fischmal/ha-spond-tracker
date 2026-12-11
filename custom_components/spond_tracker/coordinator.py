@@ -2,6 +2,8 @@
 
 import asyncio
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
@@ -64,6 +66,11 @@ _LOGGER = logging.getLogger(__name__)
 # It is a safety net rather than a preference, so it stays a constant while the
 # windows themselves are configurable.
 MAX_EVENTS = 400
+API_LOCK_TIMEOUT_SECONDS = 60
+
+
+class ApiBusyError(HomeAssistantError):
+    """The API lock could not be acquired within the waiting budget."""
 
 
 @dataclass
@@ -86,7 +93,7 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
             hass,
             _LOGGER,
             config_entry=entry,
-            name=DOMAIN,
+            name=f"{DOMAIN} ({entry.entry_id})",
             update_interval=timedelta(minutes=poll_minutes),
         )
         self.entry = entry
@@ -108,6 +115,20 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         )
         # canonical|task_uid_key -> ISO timestamp until which the task is hushed
         self.snoozed: dict[str, str] = {}
+
+    @asynccontextmanager
+    async def _api_operation(self) -> AsyncIterator[None]:
+        """Bound lock waiting separately from the network operation."""
+        try:
+            async with asyncio.timeout(API_LOCK_TIMEOUT_SECONDS):
+                await self._api_lock.acquire()
+        except TimeoutError:
+            raise ApiBusyError("Spond Tracker is busy; try again later") from None
+        try:
+            async with asyncio.timeout(API_TIMEOUT_SECONDS):
+                yield
+        finally:
+            self._api_lock.release()
 
     def _get_session(self) -> ClientSession:
         """Create an entry-local session using HA's shared transport pool."""
@@ -233,7 +254,7 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         for account_number, acc in enumerate(accounts, start=1):
             acc_username = acc[CONF_USERNAME]
             try:
-                async with asyncio.timeout(API_TIMEOUT_SECONDS), self._api_lock:
+                async with self._api_operation():
                     s = self._client(acc)
                     try:
                         now_utc = datetime.now(UTC)
@@ -541,7 +562,7 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
             )
 
         try:
-            async with asyncio.timeout(API_TIMEOUT_SECONDS), self._api_lock:
+            async with self._api_operation():
                 s = self._client(acc)
                 try:
                     await s.login()
