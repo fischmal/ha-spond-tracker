@@ -1,5 +1,7 @@
 """Small entry-wide diagnostics, separate from member export attributes."""
 
+from datetime import datetime
+
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.entity import EntityCategory
@@ -53,7 +55,7 @@ class SpondLastSuccessSensor(SpondEntrySensor):
         super().__init__(coordinator, "last_success")
 
     @property
-    def native_value(self):
+    def native_value(self) -> datetime | None:
         data = self.coordinator.data
         return data.polled_at if data else None
 
