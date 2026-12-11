@@ -199,7 +199,9 @@ class SpondCalendarEntity(CoordinatorEntity[SpondDataUpdateCoordinator], Calenda
                 else:
                     status_str = f"{len(assigned)} {self._t('calendar.signed_up_suffix')}"
                 names = f": {', '.join(assigned)}" if assigned else ""
-                adults = f" ({self._t('calendar.adults_only')})" if all_task.get("adults_only") else ""
+                adults = (
+                    f" ({self._t('calendar.adults_only')})" if all_task.get("adults_only") else ""
+                )
                 lines.append(f"  • {all_task['name']} [{status_str}]{adults}{names}")
             desc_parts.append("\n".join(lines))
 
