@@ -6,7 +6,6 @@ import logging
 from datetime import UTC, datetime
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -15,6 +14,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import CONF_MEMBERS, DOMAIN
 from .coordinator import SpondDataUpdateCoordinator
+from .models import SpondConfigEntry
 from .spond_helpers import STATUS_NOT_INVITED, device_name_for, stable_uid_for
 from .spond_i18n import STATUS_EMOJI, TASK_MARKER
 
@@ -25,10 +25,10 @@ PARALLEL_UPDATES = 0
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: SpondConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    coordinator: SpondDataUpdateCoordinator = entry.runtime_data
+    coordinator = entry.runtime_data
     members = entry.data.get(CONF_MEMBERS, [])
     async_add_entities(SpondCalendarEntity(coordinator, member) for member in members)
 

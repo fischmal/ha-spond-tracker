@@ -46,4 +46,5 @@ files = [
     "custom_components/spond_tracker/spond_i18n.py",
     "custom_components/spond_tracker/spond_client.py",
     "custom_components/spond_tracker/api_errors.py",
+    "custom_components/spond_tracker/models.py",
 ]

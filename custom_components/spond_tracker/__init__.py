@@ -3,9 +3,10 @@
 import asyncio
 import logging
 from datetime import timedelta
+from typing import cast
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ServiceValidationError
@@ -36,6 +37,7 @@ from .const import (
     SNOOZE_STORAGE_VERSION,
 )
 from .coordinator import SpondDataUpdateCoordinator
+from .models import SpondConfigEntry
 from .spond_helpers import dedup_members_by_first_token
 
 _LOGGER = logging.getLogger(__name__)
@@ -43,7 +45,7 @@ _LOGGER = logging.getLogger(__name__)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
-async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_migrate_entry(hass: HomeAssistant, entry: SpondConfigEntry) -> bool:
     """Migrate config entry from v1 (flat credentials) to v2 (accounts list)."""
     if entry.version > 2:
         _LOGGER.error("Unsupported Spond Tracker configuration version: %s", entry.version)
@@ -89,14 +91,16 @@ SNOOZE_SCHEMA = vol.Schema(
 )
 
 
-def _resolve_members(hass: HomeAssistant, entity_ids: list[str]) -> list[tuple]:
+def _resolve_members(
+    hass: HomeAssistant, entity_ids: list[str]
+) -> list[tuple[SpondDataUpdateCoordinator, str]]:
     """Map targeted entities to (coordinator, canonical) pairs.
 
     Any entity of a tracked member identifies that member, so a dashboard can
     target the tasks sensor it is already showing.
     """
     registry = er.async_get(hass)
-    resolved: list[tuple] = []
+    resolved: list[tuple[SpondDataUpdateCoordinator, str]] = []
     for entity_id in entity_ids:
         entry = registry.async_get(entity_id)
         if entry is None or entry.domain not in ("sensor", "calendar"):
@@ -132,7 +136,7 @@ def _resolve_members(hass: HomeAssistant, entity_ids: list[str]) -> list[tuple]:
                 translation_placeholders={"entity_id": entity_id},
             )
         canonical = unique_id[len(prefix) : unique_id.rindex("_")]
-        resolved.append((config_entry.runtime_data, canonical))
+        resolved.append((cast(SpondConfigEntry, config_entry).runtime_data, canonical))
     return resolved
 
 
@@ -162,7 +166,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: SpondConfigEntry) -> bool:
     """Set up Spond Tracker from a config entry."""
     async_delete_issue(hass, DOMAIN, "cannot_connect")  # legacy global issue
     coordinator = SpondDataUpdateCoordinator(hass, entry)
@@ -178,7 +182,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: SpondConfigEntry) -> bool:
     """Unload a config entry."""
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
@@ -186,12 +190,12 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return unloaded
 
 
-async def _async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+async def _async_reload_entry(hass: HomeAssistant, entry: SpondConfigEntry) -> None:
     """Reload the entry when options change."""
     await hass.config_entries.async_reload(entry.entry_id)
 
 
-async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+async def async_remove_entry(hass: HomeAssistant, entry: SpondConfigEntry) -> None:
     """Remove only this entry's persisted state and repair issues."""
     store = Store(hass, SNOOZE_STORAGE_VERSION, f"{SNOOZE_STORAGE_KEY}.{entry.entry_id}")
     await store.async_remove()

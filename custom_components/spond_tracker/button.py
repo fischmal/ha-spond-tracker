@@ -1,7 +1,6 @@
 """Manual refresh control for each Spond configuration entry."""
 
 from homeassistant.components.button import ButtonEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -9,13 +8,14 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .coordinator import SpondDataUpdateCoordinator
 from .entry_device import entry_device_info
+from .models import SpondConfigEntry
 
 PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: SpondConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     async_add_entities([SpondRefreshButton(entry.runtime_data)])

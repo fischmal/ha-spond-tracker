@@ -165,3 +165,10 @@ The earlier rule matrix is historical, not a current certification. Native HTTP 
 - Conditional GO: no critical/high findings; release mechanism and live authentication/installation/export checks remain gates. No official quality tier claimed.
 - Follow-up work: client/lifecycle hardening, tests and CI matrix, stable task identity and restart-safe events, UX/localization/privacy, incremental strict typing. Preserve export compatibility and never infer cancellation from missing events.
 - See [release readiness](RELEASE_READINESS_0.16.0.md) for gates and publication procedure.
+
+## Typed configuration entry (PR #23)
+
+- A shared `SpondConfigEntry` alias binds `ConfigEntry` to `SpondDataUpdateCoordinator`.
+- Setup, unload, migration, coordinator, platform setup, diagnostics and options-flow entry annotations use that alias; action target resolution narrows the entry after validating its domain and loaded state.
+- Runtime storage, configuration version, entity identifiers and export schema are unchanged. This addresses the remaining typed-entry requirement of `runtime-data`, subject to CI and final quality review.
+- Strict mypy includes the new models module; integration-wide strict typing remains open. Historical coverage and typing measurements above are not updated until new results are available.
