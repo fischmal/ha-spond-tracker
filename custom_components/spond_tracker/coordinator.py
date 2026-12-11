@@ -416,6 +416,9 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
                             "title": prev[uid].get("title"),
                             "start": prev[uid].get("start"),
                             "uid": uid,
+                            # Absence cannot distinguish deletion, window expiry,
+                            # or a change in membership/filtering.
+                            "reason": "snapshot_missing",
                         },
                     )
                 for uid in set(current_fp) & set(prev):
@@ -549,6 +552,8 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         The response has to be sent through the same account the task was seen
         on: assignment ids are scoped to that account's view of the event.
         """
+        if not self.last_update_success:
+            raise HomeAssistantError("Spond data is unavailable; refresh before answering a task")
         task = self._find_task(canonical, task_uid)
         account = task.get("account")
         acc = next(
@@ -563,6 +568,8 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
 
         try:
             async with self._api_operation():
+                if not self.last_update_success or self._find_task(canonical, task_uid) != task:
+                    raise HomeAssistantError("Spond task changed; refresh before answering")
                 s = self._client(acc)
                 try:
                     await s.login()
