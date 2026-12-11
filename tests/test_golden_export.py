@@ -27,9 +27,7 @@ def ev(eid, start, end, ids, accepted=(), declined=(), unanswered=(), **extra):
         "behalfOfIds": list(ids),
         "recipients": {
             "group": {
-                "members": [
-                    {"id": i, "firstName": names[i], "lastName": "Test"} for i in ids
-                ]
+                "members": [{"id": i, "firstName": names[i], "lastName": "Test"} for i in ids]
             }
         },
         "responses": {
