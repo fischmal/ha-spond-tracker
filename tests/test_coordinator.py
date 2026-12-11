@@ -778,9 +778,7 @@ async def test_new_task_assignment_fires_once(mock_spond_cls, hass):
     await _do_refresh(coord)
     event = _practice_event()
     event["tasks"] = {
-        "assignedTasks": [
-            {"id": "T1", "name": "Kiosk", "type": "ASSIGNED", "unanswered": ["m1"]}
-        ]
+        "assignedTasks": [{"id": "T1", "name": "Kiosk", "type": "ASSIGNED", "unanswered": ["m1"]}]
     }
     client.get_events.return_value = [event]
     await _do_refresh(coord)
