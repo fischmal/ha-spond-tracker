@@ -85,13 +85,16 @@ async def test_setup_manual_refresh_reload_and_unload(hass):
             )
             snooze.assert_awaited_once_with("alice", "test-task", deadline)
         malformed = registry.async_get_or_create("sensor", DOMAIN, "malformed", config_entry=entry)
-        with pytest.raises(ServiceValidationError, match="Cannot tell which member"):
+        with pytest.raises(ServiceValidationError, match="Cannot tell which member") as error:
             await hass.services.async_call(
                 DOMAIN,
                 "respond_to_task",
                 {"entity_id": malformed.entity_id, "task": "test-task", "response": "accept"},
                 blocking=True,
             )
+        assert error.value.translation_domain == DOMAIN
+        assert error.value.translation_key == "unknown_member"
+        assert error.value.translation_placeholders == {"entity_id": malformed.entity_id}
         registry.async_remove(malformed.entity_id)
         with pytest.raises(ServiceValidationError):
             await hass.services.async_call(
