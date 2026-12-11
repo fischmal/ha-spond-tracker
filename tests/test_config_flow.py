@@ -804,7 +804,7 @@ async def test_credential_update_connection_error_is_safe(
         (None, ValueError("invalid event data"), CannotConnect),
     ],
 )
-async def test_discovery_validates_response_and_closes_session(response, error, expected):
+async def test_discovery_validates_response_and_preserves_session(hass, response, error, expected):
     client = MagicMock()
     client.get_events = AsyncMock(return_value=response, side_effect=error)
     client.clientsession.close = AsyncMock()
@@ -813,11 +813,11 @@ async def test_discovery_validates_response_and_closes_session(response, error, 
         return_value=client,
     ):
         if expected is None:
-            assert await _validate_and_discover("user@example.com", "secret") == []
+            assert await _validate_and_discover(hass, "user@example.com", "secret") == []
         else:
             with pytest.raises(expected):
-                await _validate_and_discover("user@example.com", "secret")
-    client.clientsession.close.assert_awaited_once()
+                await _validate_and_discover(hass, "user@example.com", "secret")
+    client.clientsession.close.assert_not_awaited()
 
 
 async def test_remove_account_preserves_members_after_partial_discovery(hass, two_account_entry):
@@ -840,7 +840,7 @@ async def test_remove_account_preserves_members_after_partial_discovery(hass, tw
         config_entry=entry,
     )
 
-    async def discover(username, password):
+    async def discover(hass, username, password):
         if username == "c@example.com":
             raise CannotConnect("down")
         return [{"canonical": "alice", "display_name": "Alice"}]
