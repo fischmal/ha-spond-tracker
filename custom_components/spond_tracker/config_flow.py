@@ -8,7 +8,6 @@ from typing import Any, cast
 import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -336,7 +335,7 @@ class SpondTrackerOptionsFlow(OptionsFlow):
         self._new_members: list[MemberRecord] = []
         self._member_choices: list[MemberRecord] = []
 
-    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             action = user_input.pop("action", None)
             if action == "add":
@@ -406,7 +405,7 @@ class SpondTrackerOptionsFlow(OptionsFlow):
             description_placeholders={"accounts": account_labels},
         )
 
-    async def async_step_add_account(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def async_step_add_account(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
             new_username = user_input[CONF_USERNAME]
@@ -457,13 +456,13 @@ class SpondTrackerOptionsFlow(OptionsFlow):
 
     async def async_step_add_account_members(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         existing_accounts = self.config_entry.data.get(CONF_ACCOUNTS, [])
         existing_members = list(
             cast(list[MemberRecord], self.config_entry.data.get(CONF_MEMBERS, []))
         )
 
-        def _save(selected: list[MemberRecord]) -> FlowResult:
+        def _save(selected: list[MemberRecord]) -> ConfigFlowResult:
             updated_accounts = [*existing_accounts, self._new_account]
             merged = existing_members + selected
             self.hass.config_entries.async_update_entry(
@@ -525,7 +524,7 @@ class SpondTrackerOptionsFlow(OptionsFlow):
 
     async def async_step_manage_members(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Change which members are tracked, without re-adding the account.
 
         Members are only discovered from events, so someone with no upcoming
@@ -581,7 +580,7 @@ class SpondTrackerOptionsFlow(OptionsFlow):
 
     async def async_step_remove_account(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         accounts = self.config_entry.data.get(CONF_ACCOUNTS, [])
 
         if user_input is not None:
