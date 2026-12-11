@@ -573,7 +573,7 @@ class SpondTrackerOptionsFlow(OptionsFlow):
             remaining = [a for a in accounts if a[CONF_USERNAME] != to_remove]
 
             if not remaining or len(remaining) == len(accounts):
-                return self.async_abort(reason="cannot_connect")
+                return self.async_abort(reason="account_remove_invalid")
 
             # Discovery is bounded and absence cannot prove membership ended.
             # Member removal is an explicit action in Manage tracked members.
