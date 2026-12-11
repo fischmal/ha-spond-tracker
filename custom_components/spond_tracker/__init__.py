@@ -100,17 +100,37 @@ def _resolve_members(hass: HomeAssistant, entity_ids: list[str]) -> list[tuple]:
     for entity_id in entity_ids:
         entry = registry.async_get(entity_id)
         if entry is None or entry.domain not in ("sensor", "calendar"):
-            raise ServiceValidationError(f"{entity_id} is not a Spond Tracker entity")
+            raise ServiceValidationError(
+                f"{entity_id} is not a Spond Tracker entity",
+                translation_domain=DOMAIN,
+                translation_key="invalid_entity",
+                translation_placeholders={"entity_id": entity_id},
+            )
         config_entry = hass.config_entries.async_get_entry(entry.config_entry_id or "")
         if config_entry is None or config_entry.domain != DOMAIN:
-            raise ServiceValidationError(f"{entity_id} does not belong to Spond Tracker")
+            raise ServiceValidationError(
+                f"{entity_id} does not belong to Spond Tracker",
+                translation_domain=DOMAIN,
+                translation_key="wrong_integration",
+                translation_placeholders={"entity_id": entity_id},
+            )
         if config_entry.state is not ConfigEntryState.LOADED:
-            raise ServiceValidationError(f"Spond Tracker is not loaded for {entity_id}")
+            raise ServiceValidationError(
+                f"Spond Tracker is not loaded for {entity_id}",
+                translation_domain=DOMAIN,
+                translation_key="not_loaded",
+                translation_placeholders={"entity_id": entity_id},
+            )
         # unique_id is "<entry_id>_<canonical>_<suffix>"
         unique_id = entry.unique_id or ""
         prefix = f"{config_entry.entry_id}_"
         if not unique_id.startswith(prefix) or "_" not in unique_id[len(prefix) :]:
-            raise ServiceValidationError(f"Cannot tell which member {entity_id} belongs to")
+            raise ServiceValidationError(
+                f"Cannot tell which member {entity_id} belongs to",
+                translation_domain=DOMAIN,
+                translation_key="unknown_member",
+                translation_placeholders={"entity_id": entity_id},
+            )
         canonical = unique_id[len(prefix) : unique_id.rindex("_")]
         resolved.append((config_entry.runtime_data, canonical))
     return resolved
