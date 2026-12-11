@@ -973,3 +973,25 @@ async def test_remove_account_rejects_last_account(hass, two_account_entry):
     assert aborted["type"] == FlowResultType.ABORT
     assert aborted["reason"] == "account_remove_invalid"
     assert two_account_entry.data[CONF_ACCOUNTS] == remaining
+
+
+@pytest.mark.parametrize("source", ["reauth", "reconfigure"])
+async def test_account_removed_while_credentials_form_is_open(hass, two_account_entry, source):
+    """A previously selectable account can disappear before the form is submitted."""
+    entry = two_account_entry
+    accounts = entry.data[CONF_ACCOUNTS]
+    removed = accounts[1][CONF_USERNAME]
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": source, "entry_id": entry.entry_id},
+        data=entry.data if source == "reauth" else None,
+    )
+    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_ACCOUNTS: accounts[:1]})
+    with patch("custom_components.spond_tracker.config_flow._validate_and_discover") as validate:
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_USERNAME: removed, CONF_PASSWORD: "new"}
+        )
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "unknown_account"}
+    validate.assert_not_called()
+    assert entry.data[CONF_ACCOUNTS] == accounts[:1]

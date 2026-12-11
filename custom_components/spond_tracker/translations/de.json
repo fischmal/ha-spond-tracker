@@ -239,6 +239,12 @@
     },
     "response_failed": {
       "message": "Spond konnte zum Beantworten der Aufgabe nicht erreicht werden. Versuche es später erneut."
+    },
+    "auth_failed": {
+      "message": "Wiederholte Authentifizierungsfehler bei einem Spond-Konto"
+    },
+    "snapshot_unavailable": {
+      "message": "Vollständiger Spond-Datenstand nicht verfügbar; bisherige Daten bleiben erhalten"
     }
   }
 }

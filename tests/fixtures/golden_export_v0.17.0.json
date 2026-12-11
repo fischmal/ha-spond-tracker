@@ -1,0 +1,838 @@
+{
+ "bus_after_second_poll": [
+  {
+   "member": "alice",
+   "reason": "snapshot_missing",
+   "start": "2026-12-13T10:00:00Z",
+   "title": "Synthetic C",
+   "type": "spond_event_removed",
+   "uid": "C"
+  },
+  {
+   "member": "bob",
+   "reason": "snapshot_missing",
+   "start": "2026-12-13T10:00:00Z",
+   "title": "Synthetic C",
+   "type": "spond_event_removed",
+   "uid": "C"
+  }
+ ],
+ "states": {
+  "button.spond_tracker_refresh_now": {
+   "attributes": {
+    "friendly_name": "Spond Tracker Refresh now"
+   },
+   "state": "unknown"
+  },
+  "calendar.spond_alice": {
+   "attributes": {
+    "all_day": false,
+    "description": "Status: Accepted\nMeet-up: 16:45\nStart: 17:00\nLocation: Halle Nord\nAddress: Musterweg 1\nMy tasks:\n  • ❓ Kiosk\n  • Kiosk\nAll tasks:\n  • Kuchen [1/3 — OPEN]: Bob Test\n  • Kiosk [0 signed up]\n  • Kiosk [1 signed up]: Alice Test",
+    "end_time": "2026-12-11 18:30:00",
+    "friendly_name": "Spond - Alice",
+    "location": "Halle Nord",
+    "message": "✅ Synthetic A",
+    "start_time": "2026-12-11 17:00:00"
+   },
+   "state": "off"
+  },
+  "calendar.spond_anna": {
+   "attributes": {
+    "all_day": false,
+    "description": "Status: Unknown",
+    "end_time": "2026-12-14 13:00:00",
+    "friendly_name": "Spond - Anna",
+    "location": "",
+    "message": "❔ Synthetic D",
+    "start_time": "2026-12-14 11:00:00"
+   },
+   "state": "off"
+  },
+  "calendar.spond_bob": {
+   "attributes": {
+    "all_day": false,
+    "description": "Status: Unanswered\nMeet-up: 16:45\nStart: 17:00\nLocation: Halle Nord\nAddress: Musterweg 1\nMy tasks:\n  • Kuchen (1/3 signed up)\nAll tasks:\n  • Kuchen [1/3 — OPEN]: Bob Test\n  • Kiosk [0 signed up]\n  • Kiosk [1 signed up]: Alice Test",
+    "end_time": "2026-12-11 18:30:00",
+    "friendly_name": "Spond - Bob",
+    "location": "Halle Nord",
+    "message": "❓ Synthetic A",
+    "start_time": "2026-12-11 17:00:00"
+   },
+   "state": "off"
+  },
+  "sensor.spond_alice_events_today": {
+   "attributes": {
+    "all_events": [
+     {
+      "address": "Musterweg 1",
+      "all_tasks": [
+       {
+        "adults_only": false,
+        "assigned": [
+         "Bob Test"
+        ],
+        "is_open": true,
+        "name": "Kuchen",
+        "required": 3
+       },
+       {
+        "adults_only": false,
+        "assigned": [],
+        "is_open": true,
+        "name": "Kiosk",
+        "required": 0
+       },
+       {
+        "adults_only": false,
+        "assigned": [
+         "Alice Test"
+        ],
+        "is_open": false,
+        "name": "Kiosk",
+        "required": 0
+       }
+      ],
+      "end": "2026-12-11T17:30:00Z",
+      "invite_time": null,
+      "invited": true,
+      "location": "Halle Nord",
+      "location_raw": {
+       "address": "Musterweg 1",
+       "feature": "Halle Nord",
+       "latitude": 52.5,
+       "longitude": 13.4
+      },
+      "match": false,
+      "meetup": "2026-12-11T15:45:00Z",
+      "my_tasks": [
+       {
+        "assigned_count": 0,
+        "co_assignees": [],
+        "name": "Kiosk",
+        "required": 0,
+        "status": "unanswered"
+       },
+       {
+        "assigned_count": 1,
+        "co_assignees": [],
+        "name": "Kiosk",
+        "required": 0,
+        "status": "accepted"
+       }
+      ],
+      "open_tasks_count": 2,
+      "start": "2026-12-11T16:00:00Z",
+      "status": "accepted",
+      "title": "Synthetic A",
+      "uid": "A"
+     },
+     {
+      "address": "",
+      "all_tasks": [],
+      "end": "2026-12-12T12:00:00Z",
+      "invite_time": null,
+      "invited": true,
+      "location": "",
+      "location_raw": {},
+      "match": false,
+      "meetup": null,
+      "my_tasks": [],
+      "open_tasks_count": 0,
+      "start": "2026-12-12T10:00:00Z",
+      "status": "declined",
+      "title": "Synthetic B",
+      "uid": "B"
+     },
+     {
+      "address": "",
+      "all_tasks": [],
+      "end": "2026-12-13T12:00:00Z",
+      "invite_time": null,
+      "invited": true,
+      "location": "",
+      "location_raw": {},
+      "match": false,
+      "meetup": null,
+      "my_tasks": [],
+      "open_tasks_count": 0,
+      "start": "2026-12-13T10:00:00Z",
+      "status": "cancelled",
+      "title": "Synthetic C",
+      "uid": "C"
+     }
+    ],
+    "all_events_count": 3,
+    "friendly_name": "Spond - Alice Events today",
+    "last_updated": "2026-12-11T08:00:00+00:00",
+    "next_event": {
+     "address": "Musterweg 1",
+     "all_tasks": [
+      {
+       "adults_only": false,
+       "assigned": [
+        "Bob Test"
+       ],
+       "is_open": true,
+       "name": "Kuchen",
+       "required": 3
+      },
+      {
+       "adults_only": false,
+       "assigned": [],
+       "is_open": true,
+       "name": "Kiosk",
+       "required": 0
+      },
+      {
+       "adults_only": false,
+       "assigned": [
+        "Alice Test"
+       ],
+       "is_open": false,
+       "name": "Kiosk",
+       "required": 0
+      }
+     ],
+     "end": "2026-12-11T17:30:00Z",
+     "invite_time": null,
+     "invited": true,
+     "location": "Halle Nord",
+     "location_raw": {
+      "address": "Musterweg 1",
+      "feature": "Halle Nord",
+      "latitude": 52.5,
+      "longitude": 13.4
+     },
+     "match": false,
+     "meetup": "2026-12-11T15:45:00Z",
+     "my_tasks": [
+      {
+       "assigned_count": 0,
+       "co_assignees": [],
+       "name": "Kiosk",
+       "required": 0,
+       "status": "unanswered"
+      },
+      {
+       "assigned_count": 1,
+       "co_assignees": [],
+       "name": "Kiosk",
+       "required": 0,
+       "status": "accepted"
+      }
+     ],
+     "open_tasks_count": 2,
+     "start": "2026-12-11T16:00:00Z",
+     "status": "accepted",
+     "title": "Synthetic A",
+     "uid": "A"
+    },
+    "not_invited_count": 0,
+    "state_class": "measurement",
+    "today_count": 1,
+    "today_events": [
+     {
+      "address": "Musterweg 1",
+      "all_tasks": [
+       {
+        "adults_only": false,
+        "assigned": [
+         "Bob Test"
+        ],
+        "is_open": true,
+        "name": "Kuchen",
+        "required": 3
+       },
+       {
+        "adults_only": false,
+        "assigned": [],
+        "is_open": true,
+        "name": "Kiosk",
+        "required": 0
+       },
+       {
+        "adults_only": false,
+        "assigned": [
+         "Alice Test"
+        ],
+        "is_open": false,
+        "name": "Kiosk",
+        "required": 0
+       }
+      ],
+      "end": "2026-12-11T17:30:00Z",
+      "invite_time": null,
+      "invited": true,
+      "location": "Halle Nord",
+      "location_raw": {
+       "address": "Musterweg 1",
+       "feature": "Halle Nord",
+       "latitude": 52.5,
+       "longitude": 13.4
+      },
+      "match": false,
+      "meetup": "2026-12-11T15:45:00Z",
+      "my_tasks": [
+       {
+        "assigned_count": 0,
+        "co_assignees": [],
+        "name": "Kiosk",
+        "required": 0,
+        "status": "unanswered"
+       },
+       {
+        "assigned_count": 1,
+        "co_assignees": [],
+        "name": "Kiosk",
+        "required": 0,
+        "status": "accepted"
+       }
+      ],
+      "open_tasks_count": 2,
+      "start": "2026-12-11T16:00:00Z",
+      "status": "accepted",
+      "title": "Synthetic A",
+      "uid": "A"
+     }
+    ],
+    "unit_of_measurement": "events",
+    "upcoming_count": 1,
+    "upcoming_events": [
+     {
+      "address": "Musterweg 1",
+      "all_tasks": [
+       {
+        "adults_only": false,
+        "assigned": [
+         "Bob Test"
+        ],
+        "is_open": true,
+        "name": "Kuchen",
+        "required": 3
+       },
+       {
+        "adults_only": false,
+        "assigned": [],
+        "is_open": true,
+        "name": "Kiosk",
+        "required": 0
+       },
+       {
+        "adults_only": false,
+        "assigned": [
+         "Alice Test"
+        ],
+        "is_open": false,
+        "name": "Kiosk",
+        "required": 0
+       }
+      ],
+      "end": "2026-12-11T17:30:00Z",
+      "invite_time": null,
+      "invited": true,
+      "location": "Halle Nord",
+      "location_raw": {
+       "address": "Musterweg 1",
+       "feature": "Halle Nord",
+       "latitude": 52.5,
+       "longitude": 13.4
+      },
+      "match": false,
+      "meetup": "2026-12-11T15:45:00Z",
+      "my_tasks": [
+       {
+        "assigned_count": 0,
+        "co_assignees": [],
+        "name": "Kiosk",
+        "required": 0,
+        "status": "unanswered"
+       },
+       {
+        "assigned_count": 1,
+        "co_assignees": [],
+        "name": "Kiosk",
+        "required": 0,
+        "status": "accepted"
+       }
+      ],
+      "open_tasks_count": 2,
+      "start": "2026-12-11T16:00:00Z",
+      "status": "accepted",
+      "title": "Synthetic A",
+      "uid": "A"
+     }
+    ]
+   },
+   "state": "1"
+  },
+  "sensor.spond_alice_tasks": {
+   "attributes": {
+    "friendly_name": "Spond - Alice Tasks",
+    "snoozed_count": 0,
+    "state_class": "measurement",
+    "tasks": [
+     {
+      "adults_only": false,
+      "assigned_count": 0,
+      "co_assignees": [],
+      "end": "2026-12-11T17:30:00Z",
+      "event": "Synthetic A",
+      "invite_time": null,
+      "invited": true,
+      "location": "Halle Nord",
+      "required": 0,
+      "snoozed_until": null,
+      "start": "2026-12-11T16:00:00Z",
+      "status": "unanswered",
+      "task": "Kiosk",
+      "task_type": "ASSIGNED",
+      "uid": "A::Kiosk::T1"
+     },
+     {
+      "adults_only": false,
+      "assigned_count": 1,
+      "co_assignees": [],
+      "end": "2026-12-11T17:30:00Z",
+      "event": "Synthetic A",
+      "invite_time": null,
+      "invited": true,
+      "location": "Halle Nord",
+      "required": 0,
+      "snoozed_until": null,
+      "start": "2026-12-11T16:00:00Z",
+      "status": "accepted",
+      "task": "Kiosk",
+      "task_type": "ASSIGNED",
+      "uid": "A::Kiosk::T2"
+     }
+    ],
+    "unit_of_measurement": "tasks"
+   },
+   "state": "2"
+  },
+  "sensor.spond_anna_events_today": {
+   "attributes": {
+    "all_events": [
+     {
+      "address": "",
+      "all_tasks": [],
+      "end": "2026-12-14T12:00:00Z",
+      "invite_time": null,
+      "invited": true,
+      "location": "",
+      "location_raw": {},
+      "match": false,
+      "meetup": null,
+      "my_tasks": [],
+      "open_tasks_count": 0,
+      "start": "2026-12-14T10:00:00Z",
+      "status": "unknown",
+      "title": "Synthetic D",
+      "uid": "D"
+     }
+    ],
+    "all_events_count": 1,
+    "friendly_name": "Spond - Anna Events today",
+    "last_updated": "2026-12-11T08:00:00+00:00",
+    "next_event": {
+     "address": "",
+     "all_tasks": [],
+     "end": "2026-12-14T12:00:00Z",
+     "invite_time": null,
+     "invited": true,
+     "location": "",
+     "location_raw": {},
+     "match": false,
+     "meetup": null,
+     "my_tasks": [],
+     "open_tasks_count": 0,
+     "start": "2026-12-14T10:00:00Z",
+     "status": "unknown",
+     "title": "Synthetic D",
+     "uid": "D"
+    },
+    "not_invited_count": 0,
+    "state_class": "measurement",
+    "today_count": 0,
+    "today_events": [],
+    "unit_of_measurement": "events",
+    "upcoming_count": 1,
+    "upcoming_events": [
+     {
+      "address": "",
+      "all_tasks": [],
+      "end": "2026-12-14T12:00:00Z",
+      "invite_time": null,
+      "invited": true,
+      "location": "",
+      "location_raw": {},
+      "match": false,
+      "meetup": null,
+      "my_tasks": [],
+      "open_tasks_count": 0,
+      "start": "2026-12-14T10:00:00Z",
+      "status": "unknown",
+      "title": "Synthetic D",
+      "uid": "D"
+     }
+    ]
+   },
+   "state": "0"
+  },
+  "sensor.spond_anna_tasks": {
+   "attributes": {
+    "friendly_name": "Spond - Anna Tasks",
+    "snoozed_count": 0,
+    "state_class": "measurement",
+    "tasks": [],
+    "unit_of_measurement": "tasks"
+   },
+   "state": "0"
+  },
+  "sensor.spond_bob_events_today": {
+   "attributes": {
+    "all_events": [
+     {
+      "address": "Musterweg 1",
+      "all_tasks": [
+       {
+        "adults_only": false,
+        "assigned": [
+         "Bob Test"
+        ],
+        "is_open": true,
+        "name": "Kuchen",
+        "required": 3
+       },
+       {
+        "adults_only": false,
+        "assigned": [],
+        "is_open": true,
+        "name": "Kiosk",
+        "required": 0
+       },
+       {
+        "adults_only": false,
+        "assigned": [
+         "Alice Test"
+        ],
+        "is_open": false,
+        "name": "Kiosk",
+        "required": 0
+       }
+      ],
+      "end": "2026-12-11T17:30:00Z",
+      "invite_time": null,
+      "invited": true,
+      "location": "Halle Nord",
+      "location_raw": {
+       "address": "Musterweg 1",
+       "feature": "Halle Nord",
+       "latitude": 52.5,
+       "longitude": 13.4
+      },
+      "match": false,
+      "meetup": "2026-12-11T15:45:00Z",
+      "my_tasks": [
+       {
+        "assigned_count": 1,
+        "co_assignees": [],
+        "name": "Kuchen",
+        "required": 3,
+        "status": "accepted"
+       }
+      ],
+      "open_tasks_count": 2,
+      "start": "2026-12-11T16:00:00Z",
+      "status": "unanswered",
+      "title": "Synthetic A",
+      "uid": "A"
+     },
+     {
+      "address": "",
+      "all_tasks": [],
+      "end": "2026-12-13T12:00:00Z",
+      "invite_time": null,
+      "invited": true,
+      "location": "",
+      "location_raw": {},
+      "match": false,
+      "meetup": null,
+      "my_tasks": [],
+      "open_tasks_count": 0,
+      "start": "2026-12-13T10:00:00Z",
+      "status": "cancelled",
+      "title": "Synthetic C",
+      "uid": "C"
+     },
+     {
+      "address": "",
+      "all_tasks": [],
+      "end": "2026-12-15T12:00:00Z",
+      "invite_time": null,
+      "invited": true,
+      "location": "X",
+      "location_raw": {
+       "feature": "X"
+      },
+      "match": false,
+      "meetup": null,
+      "my_tasks": [],
+      "open_tasks_count": 0,
+      "start": "2026-12-15T10:00:00Z",
+      "status": "unanswered",
+      "title": "Synthetic E",
+      "uid": "E"
+     }
+    ],
+    "all_events_count": 3,
+    "friendly_name": "Spond - Bob Events today",
+    "last_updated": "2026-12-11T08:00:00+00:00",
+    "next_event": {
+     "address": "Musterweg 1",
+     "all_tasks": [
+      {
+       "adults_only": false,
+       "assigned": [
+        "Bob Test"
+       ],
+       "is_open": true,
+       "name": "Kuchen",
+       "required": 3
+      },
+      {
+       "adults_only": false,
+       "assigned": [],
+       "is_open": true,
+       "name": "Kiosk",
+       "required": 0
+      },
+      {
+       "adults_only": false,
+       "assigned": [
+        "Alice Test"
+       ],
+       "is_open": false,
+       "name": "Kiosk",
+       "required": 0
+      }
+     ],
+     "end": "2026-12-11T17:30:00Z",
+     "invite_time": null,
+     "invited": true,
+     "location": "Halle Nord",
+     "location_raw": {
+      "address": "Musterweg 1",
+      "feature": "Halle Nord",
+      "latitude": 52.5,
+      "longitude": 13.4
+     },
+     "match": false,
+     "meetup": "2026-12-11T15:45:00Z",
+     "my_tasks": [
+      {
+       "assigned_count": 1,
+       "co_assignees": [],
+       "name": "Kuchen",
+       "required": 3,
+       "status": "accepted"
+      }
+     ],
+     "open_tasks_count": 2,
+     "start": "2026-12-11T16:00:00Z",
+     "status": "unanswered",
+     "title": "Synthetic A",
+     "uid": "A"
+    },
+    "not_invited_count": 0,
+    "state_class": "measurement",
+    "today_count": 1,
+    "today_events": [
+     {
+      "address": "Musterweg 1",
+      "all_tasks": [
+       {
+        "adults_only": false,
+        "assigned": [
+         "Bob Test"
+        ],
+        "is_open": true,
+        "name": "Kuchen",
+        "required": 3
+       },
+       {
+        "adults_only": false,
+        "assigned": [],
+        "is_open": true,
+        "name": "Kiosk",
+        "required": 0
+       },
+       {
+        "adults_only": false,
+        "assigned": [
+         "Alice Test"
+        ],
+        "is_open": false,
+        "name": "Kiosk",
+        "required": 0
+       }
+      ],
+      "end": "2026-12-11T17:30:00Z",
+      "invite_time": null,
+      "invited": true,
+      "location": "Halle Nord",
+      "location_raw": {
+       "address": "Musterweg 1",
+       "feature": "Halle Nord",
+       "latitude": 52.5,
+       "longitude": 13.4
+      },
+      "match": false,
+      "meetup": "2026-12-11T15:45:00Z",
+      "my_tasks": [
+       {
+        "assigned_count": 1,
+        "co_assignees": [],
+        "name": "Kuchen",
+        "required": 3,
+        "status": "accepted"
+       }
+      ],
+      "open_tasks_count": 2,
+      "start": "2026-12-11T16:00:00Z",
+      "status": "unanswered",
+      "title": "Synthetic A",
+      "uid": "A"
+     }
+    ],
+    "unit_of_measurement": "events",
+    "upcoming_count": 2,
+    "upcoming_events": [
+     {
+      "address": "Musterweg 1",
+      "all_tasks": [
+       {
+        "adults_only": false,
+        "assigned": [
+         "Bob Test"
+        ],
+        "is_open": true,
+        "name": "Kuchen",
+        "required": 3
+       },
+       {
+        "adults_only": false,
+        "assigned": [],
+        "is_open": true,
+        "name": "Kiosk",
+        "required": 0
+       },
+       {
+        "adults_only": false,
+        "assigned": [
+         "Alice Test"
+        ],
+        "is_open": false,
+        "name": "Kiosk",
+        "required": 0
+       }
+      ],
+      "end": "2026-12-11T17:30:00Z",
+      "invite_time": null,
+      "invited": true,
+      "location": "Halle Nord",
+      "location_raw": {
+       "address": "Musterweg 1",
+       "feature": "Halle Nord",
+       "latitude": 52.5,
+       "longitude": 13.4
+      },
+      "match": false,
+      "meetup": "2026-12-11T15:45:00Z",
+      "my_tasks": [
+       {
+        "assigned_count": 1,
+        "co_assignees": [],
+        "name": "Kuchen",
+        "required": 3,
+        "status": "accepted"
+       }
+      ],
+      "open_tasks_count": 2,
+      "start": "2026-12-11T16:00:00Z",
+      "status": "unanswered",
+      "title": "Synthetic A",
+      "uid": "A"
+     },
+     {
+      "address": "",
+      "all_tasks": [],
+      "end": "2026-12-15T12:00:00Z",
+      "invite_time": null,
+      "invited": true,
+      "location": "X",
+      "location_raw": {
+       "feature": "X"
+      },
+      "match": false,
+      "meetup": null,
+      "my_tasks": [],
+      "open_tasks_count": 0,
+      "start": "2026-12-15T10:00:00Z",
+      "status": "unanswered",
+      "title": "Synthetic E",
+      "uid": "E"
+     }
+    ]
+   },
+   "state": "1"
+  },
+  "sensor.spond_bob_tasks": {
+   "attributes": {
+    "friendly_name": "Spond - Bob Tasks",
+    "snoozed_count": 0,
+    "state_class": "measurement",
+    "tasks": [
+     {
+      "adults_only": false,
+      "assigned_count": 1,
+      "co_assignees": [],
+      "end": "2026-12-11T17:30:00Z",
+      "event": "Synthetic A",
+      "invite_time": null,
+      "invited": true,
+      "location": "Halle Nord",
+      "required": 3,
+      "snoozed_until": null,
+      "start": "2026-12-11T16:00:00Z",
+      "status": "accepted",
+      "task": "Kuchen",
+      "task_type": "OPEN",
+      "uid": "A::Kuchen"
+     }
+    ],
+    "unit_of_measurement": "tasks"
+   },
+   "state": "1"
+  },
+  "sensor.spond_tracker_connection_status": {
+   "attributes": {
+    "device_class": "enum",
+    "friendly_name": "Spond Tracker Connection status",
+    "options": [
+     "connected",
+     "error",
+     "reauth_required"
+    ]
+   },
+   "state": "connected"
+  },
+  "sensor.spond_tracker_last_successful_poll": {
+   "attributes": {
+    "device_class": "timestamp",
+    "friendly_name": "Spond Tracker Last successful poll"
+   },
+   "state": "2026-12-11T08:00:00+00:00"
+  }
+ }
+}

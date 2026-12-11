@@ -35,16 +35,9 @@ asyncio_mode = "auto"
 precision = 2
 fail_under = 95
 
-# Strict typing of the HTTP boundary, normalized records and localization.
-# HA-facing platforms are not yet in scope.
+# Strict typing of the complete integration.
 [tool.mypy]
 python_version = "3.14"
 strict = true
 follow_imports = "silent"
-files = [
-    "custom_components/spond_tracker/spond_helpers.py",
-    "custom_components/spond_tracker/spond_i18n.py",
-    "custom_components/spond_tracker/spond_client.py",
-    "custom_components/spond_tracker/api_errors.py",
-    "custom_components/spond_tracker/models.py",
-]
+files = ["custom_components/spond_tracker"]

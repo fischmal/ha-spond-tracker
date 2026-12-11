@@ -30,5 +30,13 @@
         "default": "mdi:refresh"
       }
     }
+  },
+  "services": {
+    "respond_to_task": {
+      "service": "mdi:clipboard-check-outline"
+    },
+    "snooze_task": {
+      "service": "mdi:clock-outline"
+    }
   }
 }

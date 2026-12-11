@@ -253,3 +253,22 @@ async def test_no_content_task_response_is_successful(hass, coordinator):
         await coordinator.async_respond_to_task("alice", "ev1::Drive", True)
     client.clientsession.put.assert_called_once()
     coordinator.async_request_refresh.assert_awaited_once()
+
+
+async def test_task_write_timeout_is_not_replayed(hass, coordinator):
+    """A failed write must not be repeated or treated as an invalid token."""
+    client = _mock_spond()
+    client.token = "existing-token"
+    coordinator._tokens[ACCOUNT] = client.token
+    client.clientsession.put.side_effect = TimeoutError
+    with (
+        patch("custom_components.spond_tracker.coordinator.spond_lib.Spond", return_value=client),
+        pytest.raises(HomeAssistantError) as error,
+    ):
+        await coordinator.async_respond_to_task("alice", "ev1::Drive", True)
+    assert error.value.translation_domain == DOMAIN
+    assert error.value.translation_key == "response_failed"
+    client.clientsession.put.assert_called_once()
+    assert coordinator._tokens[ACCOUNT] == "existing-token"
+    coordinator.async_request_refresh.assert_not_awaited()
+    assert not coordinator._api_lock.locked()
