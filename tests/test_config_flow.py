@@ -971,5 +971,5 @@ async def test_remove_account_rejects_last_account(hass, two_account_entry):
         form["flow_id"], {"account": remaining[0][CONF_USERNAME]}
     )
     assert aborted["type"] == FlowResultType.ABORT
-    assert aborted["reason"] == "cannot_connect"
+    assert aborted["reason"] == "account_remove_invalid"
     assert two_account_entry.data[CONF_ACCOUNTS] == remaining
