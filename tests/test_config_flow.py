@@ -986,12 +986,8 @@ async def test_account_removed_while_credentials_form_is_open(hass, two_account_
         context={"source": source, "entry_id": entry.entry_id},
         data=entry.data if source == "reauth" else None,
     )
-    hass.config_entries.async_update_entry(
-        entry, data={**entry.data, CONF_ACCOUNTS: accounts[:1]}
-    )
-    with patch(
-        "custom_components.spond_tracker.config_flow._validate_and_discover"
-    ) as validate:
+    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_ACCOUNTS: accounts[:1]})
+    with patch("custom_components.spond_tracker.config_flow._validate_and_discover") as validate:
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {CONF_USERNAME: removed, CONF_PASSWORD: "new"}
         )
