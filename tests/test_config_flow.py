@@ -811,13 +811,14 @@ async def test_discovery_validates_response_and_preserves_session(hass, response
     with patch(
         "custom_components.spond_tracker.config_flow.spond_lib.Spond",
         return_value=client,
-    ):
+    ) as factory:
         if expected is None:
             assert await _validate_and_discover(hass, "user@example.com", "secret") == []
         else:
             with pytest.raises(expected):
                 await _validate_and_discover(hass, "user@example.com", "secret")
     client.clientsession.close.assert_not_awaited()
+    assert callable(factory.call_args.kwargs["session_factory"])
 
 
 async def test_remove_account_preserves_members_after_partial_discovery(hass, two_account_entry):
