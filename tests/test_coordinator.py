@@ -108,10 +108,14 @@ async def test_auth_failure_raises_config_entry_auth_failed(mock_spond_cls, hass
     coord.strings = {}
     with patch.object(coord, "_load_strings", new=AsyncMock()):
         for _ in range(2):
-            with pytest.raises(UpdateFailed):
+            with pytest.raises(UpdateFailed) as error:
                 await coord._async_update_data()
-        with pytest.raises(ConfigEntryAuthFailed):
+            assert error.value.translation_domain == DOMAIN
+            assert error.value.translation_key == "snapshot_unavailable"
+        with pytest.raises(ConfigEntryAuthFailed) as error:
             await coord._async_update_data()
+        assert error.value.translation_domain == DOMAIN
+        assert error.value.translation_key == "auth_failed"
 
 
 @patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
