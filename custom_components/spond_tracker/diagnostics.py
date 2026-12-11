@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .const import (
@@ -13,14 +12,14 @@ from .const import (
     CONF_POLL_INTERVAL,
     DEFAULT_POLL_INTERVAL,
 )
-from .coordinator import SpondDataUpdateCoordinator
+from .models import SpondConfigEntry
 
 
 async def async_get_config_entry_diagnostics(
-    hass: HomeAssistant, entry: ConfigEntry
+    hass: HomeAssistant, entry: SpondConfigEntry
 ) -> dict[str, Any]:
     """Report only allowlisted aggregate information, never account or member data."""
-    coordinator: SpondDataUpdateCoordinator = entry.runtime_data
+    coordinator = entry.runtime_data
     data = coordinator.data
 
     return {
