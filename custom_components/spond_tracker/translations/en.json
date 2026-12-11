@@ -239,6 +239,12 @@
     },
     "response_failed": {
       "message": "Could not reach Spond to answer the task. Try again later."
+    },
+    "auth_failed": {
+      "message": "Repeated authentication failures for a Spond account"
+    },
+    "snapshot_unavailable": {
+      "message": "Complete Spond snapshot unavailable; previous data retained"
     }
   }
 }
