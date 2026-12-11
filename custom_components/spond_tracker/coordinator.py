@@ -588,10 +588,10 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
             async with self._api_operation():
                 if not self.last_update_success or self._find_task(canonical, task_uid) != task:
                     raise HomeAssistantError(
-                    "Spond task changed; refresh before answering",
-                    translation_domain=DOMAIN,
-                    translation_key="task_changed",
-                )
+                        "Spond task changed; refresh before answering",
+                        translation_domain=DOMAIN,
+                        translation_key="task_changed",
+                    )
                 s = self._client(acc)
                 try:
                     await s.login()
