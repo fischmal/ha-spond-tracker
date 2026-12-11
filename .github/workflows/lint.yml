@@ -138,6 +138,9 @@ jobs:
         run: pip install -r requirements-dev.txt
       - name: mypy
         run: mypy
+      - name: Full integration strict typing diagnostics
+        continue-on-error: true
+        run: mypy --strict custom_components/spond_tracker
 
   hassfest:
     name: Hassfest
