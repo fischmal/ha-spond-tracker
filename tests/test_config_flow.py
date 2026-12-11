@@ -613,7 +613,7 @@ async def test_options_manage_members_survives_one_failing_account(hass, two_acc
     """One unreachable account must not hide members from the working one."""
     calls = []
 
-    async def _fake(username, password):
+    async def _fake(hass, username, password):
         calls.append(username)
         if username == "a@example.com":
             raise CannotConnect("down")
