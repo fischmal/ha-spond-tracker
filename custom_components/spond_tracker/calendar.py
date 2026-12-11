@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from datetime import UTC, datetime
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
@@ -15,7 +16,15 @@ from homeassistant.util import dt as dt_util
 from .const import CONF_MEMBERS, DOMAIN
 from .coordinator import SpondDataUpdateCoordinator
 from .models import SpondConfigEntry
-from .spond_helpers import STATUS_NOT_INVITED, device_name_for, stable_uid_for
+from .spond_helpers import (
+    STATUS_NOT_INVITED,
+    EventRecord,
+    MemberRecord,
+    MemberTaskDetail,
+    TaskRecord,
+    device_name_for,
+    stable_uid_for,
+)
 from .spond_i18n import STATUS_EMOJI, TASK_MARKER
 
 _LOGGER = logging.getLogger(__name__)
@@ -38,7 +47,7 @@ class SpondCalendarEntity(CoordinatorEntity[SpondDataUpdateCoordinator], Calenda
 
     _attr_has_entity_name = True
 
-    def __init__(self, coordinator: SpondDataUpdateCoordinator, member_cfg: dict) -> None:
+    def __init__(self, coordinator: SpondDataUpdateCoordinator, member_cfg: MemberRecord) -> None:
         super().__init__(coordinator)
         self._member = member_cfg
         self._canonical = member_cfg["canonical"]
@@ -129,8 +138,9 @@ class SpondCalendarEntity(CoordinatorEntity[SpondDataUpdateCoordinator], Calenda
 
         return sorted(result, key=lambda e: e.start)
 
-    def _to_calendar_event(self, ev: dict) -> CalendarEvent:
+    def _to_calendar_event(self, ev: EventRecord) -> CalendarEvent:
         start_dt, end_dt = _parse_event_times(ev)
+        assert start_dt is not None and end_dt is not None
         status = ev.get("status", "unknown")
         emoji = STATUS_EMOJI.get(status, "")
 
@@ -202,7 +212,7 @@ class SpondCalendarEntity(CoordinatorEntity[SpondDataUpdateCoordinator], Calenda
             uid=stable_uid_for(ev["uid"], self._canonical),
         )
 
-    def _task_state_prefix(self, task: dict) -> str:
+    def _task_state_prefix(self, task: MemberTaskDetail | TaskRecord) -> str:
         """Emoji flag for a task the member has not accepted yet.
 
         An accepted task needs no marker — it is the expected state. One that
@@ -213,8 +223,9 @@ class SpondCalendarEntity(CoordinatorEntity[SpondDataUpdateCoordinator], Calenda
             return ""
         return f"{STATUS_EMOJI.get(status, '')} "
 
-    def _to_task_calendar_event(self, task: dict) -> CalendarEvent:
+    def _to_task_calendar_event(self, task: TaskRecord) -> CalendarEvent:
         start_dt, end_dt = _parse_task_times(task)
+        assert start_dt is not None and end_dt is not None
         body = f"{task['task_name']} — {task['event_title']}"
         if task.get("invited") is False:
             # The task is real, but the event around it has not been announced
@@ -282,7 +293,7 @@ def _format_clock(value: object) -> str:
     return dt_util.as_local(parsed).strftime("%H:%M") if parsed else ""
 
 
-def _parse_event_times(ev: dict) -> tuple[datetime | None, datetime | None]:
+def _parse_event_times(ev: Mapping[str, object]) -> tuple[datetime | None, datetime | None]:
     start = _parse_aware_timestamp(ev.get("start"))
     end = _parse_aware_timestamp(ev.get("end"))
     if start is None or end is None or end <= start:
@@ -290,5 +301,5 @@ def _parse_event_times(ev: dict) -> tuple[datetime | None, datetime | None]:
     return start, end
 
 
-def _parse_task_times(task: dict) -> tuple[datetime | None, datetime | None]:
+def _parse_task_times(task: TaskRecord) -> tuple[datetime | None, datetime | None]:
     return _parse_event_times(task)
