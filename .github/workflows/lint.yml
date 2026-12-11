@@ -82,8 +82,18 @@ jobs:
           PY
 
   pytest:
-    name: pytest
+    name: pytest (HA ${{ matrix.ha }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ha: "2026.3.1"
+            fixture: "0.13.317"
+          - ha: "2026.9.1"
+            fixture: "0.13.364"
+          - ha: "2026.10.4"
+            fixture: "0.13.375"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7.0.0
@@ -91,9 +101,28 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
       - name: Install dev dependencies
-        run: pip install -r requirements-dev.txt
+        run: |
+          sed "s/^pytest-homeassistant-custom-component==.*/pytest-homeassistant-custom-component==${{ matrix.fixture }}/" requirements-dev.txt > requirements-ci.txt
+          pip install -r requirements-ci.txt
+          python -c "from homeassistant.const import __version__; assert __version__ == '${{ matrix.ha }}', __version__"
       - name: pytest (minimum 95% statement coverage)
-        run: pytest --cov=custom_components.spond_tracker --cov-report=term-missing --cov-fail-under=95
+        run: pytest --cov=custom_components.spond_tracker --cov-report=term-missing --cov-report=json:coverage.json --cov-fail-under=95
+      - name: Report coverage per module
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("coverage.json").read_text())
+          for path, data in sorted(report["files"].items()):
+              percent = data["summary"]["percent_covered"]
+              if percent <= 95:
+                  print(f"::warning file={path}::Module coverage {percent:.2f}% (target >95%)")
+              if path.endswith("/config_flow.py") and percent < 100:
+                  print(f"::warning file={path}::Config flow coverage {percent:.2f}% (target 100%)")
+          PY
+      - name: Branch coverage
+        run: pytest --cov=custom_components.spond_tracker --cov-branch --cov-report=term-missing --cov-fail-under=0
 
   typing:
     name: Strict typing (core helpers)
