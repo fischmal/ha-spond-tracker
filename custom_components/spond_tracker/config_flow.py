@@ -1,7 +1,6 @@
 """Config flow for Spond Tracker."""
 
 import asyncio
-import contextlib
 import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -13,6 +12,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from . import spond_client as spond_lib
 from .api_errors import is_auth_error
@@ -51,14 +51,20 @@ class CannotConnect(Exception):
     """Raised when we can't reach Spond."""
 
 
-async def _validate_and_discover(username: str, password: str) -> list[dict]:
+async def _validate_and_discover(
+    hass: HomeAssistant, username: str, password: str
+) -> list[dict]:
     """Authenticate with Spond and return one entry per trackable person.
 
     Deduplicates by first name (canonical): the same child may have separate
     Spond member IDs in different groups, but all collapse to one entry here.
     Returns list[{canonical, display_name}] — no IDs stored.
     """
-    s = spond_lib.Spond(username=username, password=password)
+    s = spond_lib.Spond(
+        username=username,
+        password=password,
+        session_factory=lambda: async_get_clientsession(hass),
+    )
     try:
         async with asyncio.timeout(API_TIMEOUT_SECONDS):
             now = datetime.now(UTC)
@@ -71,9 +77,6 @@ async def _validate_and_discover(username: str, password: str) -> list[dict]:
         if is_auth_error(exc):
             raise InvalidAuth("Spond authentication failed") from None
         raise CannotConnect("Spond discovery failed") from None
-    finally:
-        with contextlib.suppress(Exception):
-            await s.clientsession.close()
 
     if not isinstance(events, list) or not all(
         isinstance(event, dict) and event.get("id") for event in events
@@ -132,6 +135,7 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
                 return self.async_abort(reason="already_configured")
             try:
                 self._discovered_members = await _validate_and_discover(
+                    self.hass,
                     user_input[CONF_USERNAME],
                     user_input[CONF_PASSWORD],
                 )
@@ -215,7 +219,7 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "unknown_account"
             else:
                 try:
-                    await _validate_and_discover(username, password)
+                    await _validate_and_discover(self.hass, username, password)
                 except InvalidAuth:
                     errors["base"] = "invalid_auth"
                 except CannotConnect:
@@ -269,7 +273,7 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "unknown_account"
             else:
                 try:
-                    await _validate_and_discover(username, password)
+                    await _validate_and_discover(self.hass, username, password)
                 except InvalidAuth:
                     errors["base"] = "invalid_auth"
                 except CannotConnect:
@@ -412,7 +416,7 @@ class SpondTrackerOptionsFlow(OptionsFlow):
                 return self.async_abort(reason="already_configured")
 
             try:
-                new_members = await _validate_and_discover(new_username, new_password)
+                new_members = await _validate_and_discover(self.hass, new_username, new_password)
             except InvalidAuth:
                 errors["base"] = "invalid_auth"
             except CannotConnect:
@@ -496,7 +500,9 @@ class SpondTrackerOptionsFlow(OptionsFlow):
         any_fetch_ok = False
         for acc in self.config_entry.data.get(CONF_ACCOUNTS, []):
             try:
-                found = await _validate_and_discover(acc[CONF_USERNAME], acc[CONF_PASSWORD])
+                found = await _validate_and_discover(
+                    self.hass, acc[CONF_USERNAME], acc[CONF_PASSWORD]
+                )
             except Exception:
                 _LOGGER.warning(
                     "Could not fetch members from a Spond account while managing members",
