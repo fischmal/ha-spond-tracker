@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 from aiohttp import ClientSession, DummyCookieJar
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
@@ -48,6 +47,7 @@ from .const import (
     SNOOZE_STORAGE_KEY,
     SNOOZE_STORAGE_VERSION,
 )
+from .models import SpondConfigEntry
 from .spond_helpers import (
     EventRecord,
     TaskRecord,
@@ -87,7 +87,7 @@ class CoordinatorData:
 class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
     """Coordinator that polls one or more Spond accounts on a fixed interval."""
 
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+    def __init__(self, hass: HomeAssistant, entry: SpondConfigEntry) -> None:
         poll_minutes = entry.options.get(CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL)
         super().__init__(
             hass,
