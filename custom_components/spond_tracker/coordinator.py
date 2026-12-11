@@ -355,7 +355,11 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         if not accounts or successful_accounts != len(accounts) or incomplete:
             if reauth_required:
                 self._auth_failures.clear()
-                raise ConfigEntryAuthFailed("Repeated authentication failures for a Spond account")
+                raise ConfigEntryAuthFailed(
+                    "Repeated authentication failures for a Spond account",
+                    translation_domain=DOMAIN,
+                    translation_key="auth_failed",
+                )
             if self.last_update_success:
                 _LOGGER.warning(
                     "Spond Tracker: complete snapshot unavailable, integration is now unavailable"
@@ -370,7 +374,11 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
                     severity=IssueSeverity.WARNING,
                     translation_key="cannot_connect",
                 )
-            raise UpdateFailed("Complete Spond snapshot unavailable; previous data retained")
+            raise UpdateFailed(
+                "Complete Spond snapshot unavailable; previous data retained",
+                translation_domain=DOMAIN,
+                translation_key="snapshot_unavailable",
+            )
 
         collision_issue = f"member_name_collision_{self.entry.entry_id}"
         if collisions:
