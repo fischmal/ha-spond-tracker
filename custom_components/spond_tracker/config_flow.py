@@ -6,8 +6,9 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigFlow, OptionsFlow
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -39,7 +40,7 @@ from .const import (
     DOMAIN,
 )
 from .models import SpondConfigEntry
-from .spond_helpers import members_from_events
+from .spond_helpers import MemberRecord, members_from_events
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,7 +53,9 @@ class CannotConnect(Exception):
     """Raised when we can't reach Spond."""
 
 
-async def _validate_and_discover(hass: HomeAssistant, username: str, password: str) -> list[dict]:
+async def _validate_and_discover(
+    hass: HomeAssistant, username: str, password: str
+) -> list[MemberRecord]:
     """Authenticate with Spond and return one entry per trackable person.
 
     Deduplicates by first name (canonical): the same child may have separate
@@ -125,9 +128,9 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         self._username: str = ""
         self._password: str = ""
-        self._discovered_members: list[dict] = []
+        self._discovered_members: list[MemberRecord] = []
 
-    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> dict:
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
             if _account_configured(self.hass, user_input[CONF_USERNAME]):
@@ -165,7 +168,7 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    async def async_step_members(self, user_input: dict[str, Any] | None = None) -> dict:
+    async def async_step_members(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if not self._discovered_members:
             _LOGGER.warning(
                 "No on-behalf-of members found; "
@@ -202,12 +205,12 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
             ),
         )
 
-    async def async_step_reauth(self, entry_data: dict[str, Any]) -> dict:
+    async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
         """Handle reauth when polling detects an auth failure."""
         return await self.async_step_reauth_confirm()
 
-    async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> dict:
-        entry = self.hass.config_entries.async_get_entry(self.context["entry_id"])
+    async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        entry = self._get_reauth_entry()
         accounts = entry.data.get(CONF_ACCOUNTS, [])
         errors: dict[str, str] = {}
 
@@ -259,9 +262,9 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> dict:
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Allow updating account credentials without removing the integration."""
-        entry = self.hass.config_entries.async_get_entry(self.context["entry_id"])
+        entry = self._get_reconfigure_entry()
         accounts = entry.data.get(CONF_ACCOUNTS, [])
         errors: dict[str, str] = {}
 
@@ -324,10 +327,10 @@ class SpondTrackerOptionsFlow(OptionsFlow):
     def __init__(self) -> None:
         self._pending_options: dict[str, Any] = {}
         self._new_account: dict[str, str] = {}
-        self._new_members: list[dict] = []
-        self._member_choices: list[dict] = []
+        self._new_members: list[MemberRecord] = []
+        self._member_choices: list[MemberRecord] = []
 
-    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> dict:
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         if user_input is not None:
             action = user_input.pop("action", None)
             if action == "add":
@@ -397,7 +400,7 @@ class SpondTrackerOptionsFlow(OptionsFlow):
             description_placeholders={"accounts": account_labels},
         )
 
-    async def async_step_add_account(self, user_input: dict[str, Any] | None = None) -> dict:
+    async def async_step_add_account(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
             new_username = user_input[CONF_USERNAME]
@@ -448,11 +451,11 @@ class SpondTrackerOptionsFlow(OptionsFlow):
 
     async def async_step_add_account_members(
         self, user_input: dict[str, Any] | None = None
-    ) -> dict:
+    ) -> FlowResult:
         existing_accounts = self.config_entry.data.get(CONF_ACCOUNTS, [])
         existing_members = list(self.config_entry.data.get(CONF_MEMBERS, []))
 
-        def _save(selected: list[dict]) -> dict:
+        def _save(selected: list[MemberRecord]) -> FlowResult:
             updated_accounts = [*existing_accounts, self._new_account]
             merged = existing_members + selected
             self.hass.config_entries.async_update_entry(
@@ -488,14 +491,14 @@ class SpondTrackerOptionsFlow(OptionsFlow):
             ),
         )
 
-    async def _discover_across_accounts(self) -> tuple[list[dict], bool]:
+    async def _discover_across_accounts(self) -> tuple[list[MemberRecord], bool]:
         """Re-discover trackable members from every configured account.
 
         Returns the merged, deduplicated member list and whether at least one
         account answered — an account that fails is skipped rather than
         aborting the whole flow.
         """
-        merged: dict[str, dict] = {}
+        merged: dict[str, MemberRecord] = {}
         any_fetch_ok = False
         for acc in self.config_entry.data.get(CONF_ACCOUNTS, []):
             try:
@@ -512,7 +515,7 @@ class SpondTrackerOptionsFlow(OptionsFlow):
                 merged.setdefault(m["canonical"], m)
         return sorted(merged.values(), key=lambda m: m["display_name"]), any_fetch_ok
 
-    async def async_step_manage_members(self, user_input: dict[str, Any] | None = None) -> dict:
+    async def async_step_manage_members(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         """Change which members are tracked, without re-adding the account.
 
         Members are only discovered from events, so someone with no upcoming
@@ -566,7 +569,7 @@ class SpondTrackerOptionsFlow(OptionsFlow):
             ),
         )
 
-    async def async_step_remove_account(self, user_input: dict[str, Any] | None = None) -> dict:
+    async def async_step_remove_account(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         accounts = self.config_entry.data.get(CONF_ACCOUNTS, [])
 
         if user_input is not None:
