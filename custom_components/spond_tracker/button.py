@@ -27,7 +27,6 @@ class SpondRefreshButton(CoordinatorEntity[SpondDataUpdateCoordinator], ButtonEn
     _attr_has_entity_name = True
     _attr_translation_key = "refresh"
     _attr_entity_category = EntityCategory.CONFIG
-    _attr_icon = "mdi:refresh"
 
     def __init__(self, coordinator: SpondDataUpdateCoordinator) -> None:
         super().__init__(coordinator)

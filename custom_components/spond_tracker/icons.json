@@ -6,6 +6,28 @@
       },
       "tasks": {
         "default": "mdi:clipboard-list-outline"
+      },
+      "connection_status": {
+        "default": "mdi:cloud-outline",
+        "state": {
+          "connected": "mdi:cloud-check-outline",
+          "error": "mdi:cloud-alert",
+          "reauth_required": "mdi:lock-alert-outline"
+        }
+      },
+      "last_success": {
+        "default": "mdi:clock-check-outline"
+      },
+      "event_count": {
+        "default": "mdi:counter"
+      },
+      "task_count": {
+        "default": "mdi:counter"
+      }
+    },
+    "button": {
+      "refresh": {
+        "default": "mdi:refresh"
       }
     }
   }

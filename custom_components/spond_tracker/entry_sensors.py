@@ -30,7 +30,6 @@ class SpondConnectionSensor(SpondEntrySensor):
     """Expose the last poll result, not a continuous connectivity probe."""
 
     _attr_device_class = SensorDeviceClass.ENUM
-    _attr_icon = "mdi:cloud-outline"
 
     def __init__(self, coordinator: SpondDataUpdateCoordinator) -> None:
         super().__init__(coordinator, "connection_status")
@@ -49,7 +48,6 @@ class SpondLastSuccessSensor(SpondEntrySensor):
     """Last complete poll timestamp, retained even on a failed poll."""
 
     _attr_device_class = SensorDeviceClass.TIMESTAMP
-    _attr_icon = "mdi:clock-check-outline"
 
     def __init__(self, coordinator: SpondDataUpdateCoordinator) -> None:
         super().__init__(coordinator, "last_success")
@@ -64,7 +62,6 @@ class SpondCountSensor(SpondEntrySensor):
     """Optional aggregate count, unavailable when the snapshot is stale."""
 
     _attr_entity_registry_enabled_default = False
-    _attr_icon = "mdi:counter"
 
     def __init__(self, coordinator: SpondDataUpdateCoordinator, key: str) -> None:
         super().__init__(coordinator, key)

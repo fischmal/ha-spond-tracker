@@ -123,7 +123,11 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
             async with asyncio.timeout(API_LOCK_TIMEOUT_SECONDS):
                 await self._api_lock.acquire()
         except TimeoutError:
-            raise ApiBusyError("Spond Tracker is busy; try again later") from None
+            raise ApiBusyError(
+                "Spond Tracker is busy; try again later",
+                translation_domain=DOMAIN,
+                translation_key="api_busy",
+            ) from None
         try:
             async with asyncio.timeout(API_TIMEOUT_SECONDS):
                 yield
@@ -133,7 +137,11 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
     def _get_session(self) -> ClientSession:
         """Create an entry-local session using HA's shared transport pool."""
         if self._closed:
-            raise HomeAssistantError("Spond integration is unloading")
+            raise HomeAssistantError(
+                "Spond integration is unloading",
+                translation_domain=DOMAIN,
+                translation_key="unloading",
+            )
         if self._session is None or self._session.closed:
             self._session = async_create_clientsession(
                 self.hass, cookie_jar=DummyCookieJar(), connector_owner=False
@@ -142,7 +150,11 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
 
     def _client(self, account: dict) -> spond_lib.Spond:
         if self._closed:
-            raise HomeAssistantError("Spond integration is unloading")
+            raise HomeAssistantError(
+                "Spond integration is unloading",
+                translation_domain=DOMAIN,
+                translation_key="unloading",
+            )
         return spond_lib.Spond(
             username=account[CONF_USERNAME],
             password=account[CONF_PASSWORD],
@@ -542,8 +554,9 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
             if task["task_uid_key"] == task_uid:
                 return task
         raise HomeAssistantError(
-            f"No Spond task '{task_uid}' for member '{canonical}'. "
-            f"Known tasks: {[t['task_uid_key'] for t in tasks] or 'none'}"
+            "No matching Spond task; refresh and select the task again.",
+            translation_domain=DOMAIN,
+            translation_key="unknown_task",
         )
 
     async def async_respond_to_task(self, canonical: str, task_uid: str, accepted: bool) -> None:
@@ -553,7 +566,11 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         on: assignment ids are scoped to that account's view of the event.
         """
         if not self.last_update_success:
-            raise HomeAssistantError("Spond data is unavailable; refresh before answering a task")
+            raise HomeAssistantError(
+                "Spond data is unavailable; refresh before answering a task",
+                translation_domain=DOMAIN,
+                translation_key="data_unavailable",
+            )
         task = self._find_task(canonical, task_uid)
         account = task.get("account")
         acc = next(
@@ -562,14 +579,19 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         )
         if acc is None or not task.get("task_id") or not task.get("member_id"):
             raise HomeAssistantError(
-                f"Task '{task_uid}' cannot be answered: it is missing the account or "
-                "ids needed to reach Spond. Wait for the next poll and try again."
+                "Task cannot be answered: required account or assignment information is missing.",
+                translation_domain=DOMAIN,
+                translation_key="missing_assignment",
             )
 
         try:
             async with self._api_operation():
                 if not self.last_update_success or self._find_task(canonical, task_uid) != task:
-                    raise HomeAssistantError("Spond task changed; refresh before answering")
+                    raise HomeAssistantError(
+                        "Spond task changed; refresh before answering",
+                        translation_domain=DOMAIN,
+                        translation_key="task_changed",
+                    )
                 s = self._client(acc)
                 try:
                     await s.login()
@@ -587,7 +609,10 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
                             if r.status in (401, 403):
                                 s.token = None
                             raise HomeAssistantError(
-                                f"Spond rejected the task response (HTTP {r.status})"
+                                f"Spond rejected the task response (HTTP {r.status})",
+                                translation_domain=DOMAIN,
+                                translation_key="response_rejected",
+                                translation_placeholders={"status": str(r.status)},
                             )
                 finally:
                     self._remember_token(acc[CONF_USERNAME], s)
@@ -595,7 +620,9 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
             raise
         except Exception as err:
             raise HomeAssistantError(
-                f"Could not reach Spond to answer the task ({type(err).__name__})"
+                f"Could not reach Spond to answer the task ({type(err).__name__})",
+                translation_domain=DOMAIN,
+                translation_key="response_failed",
             ) from None
 
         _LOGGER.info(

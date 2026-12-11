@@ -34,7 +34,7 @@
       }
     },
     "error": {
-      "invalid_auth": "Invalid email address or password.",
+      "invalid_auth": "Invalid email address, phone number or password.",
       "cannot_connect": "Could not connect to Spond. Check your internet connection and try again.",
       "unknown_account": "Select an already configured Spond account."
     },
@@ -99,12 +99,13 @@
       }
     },
     "error": {
-      "invalid_auth": "Invalid email address or password.",
+      "invalid_auth": "Invalid email address, phone number or password.",
       "cannot_connect": "Could not connect to Spond. Check your internet connection and try again."
     },
     "abort": {
       "already_configured": "This Spond account is already configured.",
-      "cannot_connect": "Could not reach Spond to look up members. Check your internet connection and try again."
+      "cannot_connect": "Could not reach Spond to look up members. Check your internet connection and try again.",
+      "account_remove_invalid": "The last account cannot be removed, or the selected account no longer exists."
     }
   },
   "issues": {
@@ -200,6 +201,44 @@
           "description": "Stay quiet until this moment. Cannot be combined with duration."
         }
       }
+    }
+  },
+  "exceptions": {
+    "invalid_entity": {
+      "message": "{entity_id} is not a Spond Tracker entity."
+    },
+    "wrong_integration": {
+      "message": "{entity_id} does not belong to Spond Tracker."
+    },
+    "not_loaded": {
+      "message": "Spond Tracker is not loaded for {entity_id}."
+    },
+    "unknown_member": {
+      "message": "Cannot tell which member {entity_id} belongs to."
+    },
+    "api_busy": {
+      "message": "Spond Tracker is busy. Try again later."
+    },
+    "unloading": {
+      "message": "Spond Tracker is unloading."
+    },
+    "unknown_task": {
+      "message": "No matching Spond task. Refresh and select the task again."
+    },
+    "missing_assignment": {
+      "message": "Required account or assignment information is missing. Refresh and try again."
+    },
+    "data_unavailable": {
+      "message": "Spond data is unavailable. Refresh before answering a task."
+    },
+    "task_changed": {
+      "message": "The Spond task changed. Refresh and select it again."
+    },
+    "response_rejected": {
+      "message": "Spond rejected the task response (HTTP {status})."
+    },
+    "response_failed": {
+      "message": "Could not reach Spond to answer the task. Try again later."
     }
   }
 }
