@@ -3,7 +3,7 @@
 import asyncio
 import logging
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
@@ -453,7 +453,9 @@ class SpondTrackerOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         existing_accounts = self.config_entry.data.get(CONF_ACCOUNTS, [])
-        existing_members = list(self.config_entry.data.get(CONF_MEMBERS, []))
+        existing_members = list(
+            cast(list[MemberRecord], self.config_entry.data.get(CONF_MEMBERS, []))
+        )
 
         def _save(selected: list[MemberRecord]) -> FlowResult:
             updated_accounts = [*existing_accounts, self._new_account]
@@ -522,7 +524,7 @@ class SpondTrackerOptionsFlow(OptionsFlow):
         events at setup time never appeared in the initial selection. This step
         re-discovers across all accounts so they can be picked up later.
         """
-        tracked = list(self.config_entry.data.get(CONF_MEMBERS, []))
+        tracked = list(cast(list[MemberRecord], self.config_entry.data.get(CONF_MEMBERS, [])))
         tracked_by_canonical = {m["canonical"]: m for m in tracked}
 
         if user_input is not None:
