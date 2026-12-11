@@ -11,7 +11,11 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.spond_tracker import async_migrate_entry, async_remove_entry
+from custom_components.spond_tracker import (
+    async_migrate_entry,
+    async_remove_entry,
+    async_setup_entry,
+)
 from custom_components.spond_tracker.const import DOMAIN
 
 
@@ -274,3 +278,37 @@ async def test_remove_entry_cleans_only_its_own_storage_and_repairs(hass):
             f"member_name_collision_{entry.entry_id}",
             f"fetch_limit_{entry.entry_id}",
         }
+
+
+async def test_setup_failure_detaches_entry_session(hass):
+    """A failed first refresh must release the entry-owned session."""
+    entry = MockConfigEntry(domain=DOMAIN, version=2, data={})
+    entry.add_to_hass(hass)
+    session = MagicMock()
+    session.closed = False
+    with (
+        patch(
+            "custom_components.spond_tracker.coordinator.async_create_clientsession",
+            return_value=session,
+        ),
+        patch(
+            "custom_components.spond_tracker.coordinator.SpondDataUpdateCoordinator"
+            ".async_load_snoozes",
+            new=AsyncMock(),
+        ),
+        patch(
+            "custom_components.spond_tracker.coordinator.SpondDataUpdateCoordinator"
+            ".async_config_entry_first_refresh",
+            autospec=True,
+        ) as refresh,
+    ):
+
+        async def fail(coordinator):
+            coordinator._get_session()
+            raise RuntimeError("synthetic setup failure")
+
+        refresh.side_effect = fail
+        with pytest.raises(RuntimeError, match="synthetic setup failure"):
+            await async_setup_entry(hass, entry)
+    session.detach.assert_called_once()
+    session.close.assert_not_called()

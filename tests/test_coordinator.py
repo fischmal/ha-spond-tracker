@@ -766,3 +766,27 @@ async def test_network_timeout_releases_api_lock(hass):
         async with coord._api_operation():
             await asyncio.Event().wait()
     assert not coord._api_lock.locked()
+
+
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_new_task_assignment_fires_once(mock_spond_cls, hass):
+    coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    client = _mock_spond_instance(events=[_practice_event()])
+    mock_spond_cls.return_value = client
+    fired = []
+    hass.bus.async_listen("spond_task_assigned", fired.append)
+    await _do_refresh(coord)
+    event = _practice_event()
+    event["tasks"] = {
+        "assignedTasks": [{"id": "T1", "name": "Kiosk", "type": "ASSIGNED", "unanswered": ["m1"]}]
+    }
+    client.get_events.return_value = [event]
+    await _do_refresh(coord)
+    await hass.async_block_till_done()
+    assert len(fired) == 1
+    assert fired[0].data["member"] == "alice"
+    assert fired[0].data["task"] == "Kiosk"
+    assert fired[0].data["status"] == "unanswered"
+    await _do_refresh(coord)
+    await hass.async_block_till_done()
+    assert len(fired) == 1

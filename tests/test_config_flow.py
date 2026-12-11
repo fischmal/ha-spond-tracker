@@ -953,3 +953,23 @@ async def test_credentials_use_account_dropdown_and_masked_password(hass, config
     assert isinstance(username, selector.SelectSelector)
     assert isinstance(password, selector.TextSelector)
     assert password.config["type"] == selector.TextSelectorType.PASSWORD
+
+
+async def test_remove_account_rejects_last_account(hass, two_account_entry):
+    """The remove step must reject stale submissions without changing entry data."""
+    result = await hass.config_entries.options.async_init(two_account_entry.entry_id)
+    form = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {CONF_POLL_INTERVAL: DEFAULT_POLL_INTERVAL, "action": "remove"},
+    )
+    assert form["step_id"] == "remove_account"
+    remaining = [two_account_entry.data[CONF_ACCOUNTS][0]]
+    hass.config_entries.async_update_entry(
+        two_account_entry, data={**two_account_entry.data, CONF_ACCOUNTS: remaining}
+    )
+    aborted = await hass.config_entries.options.async_configure(
+        form["flow_id"], {"account": remaining[0][CONF_USERNAME]}
+    )
+    assert aborted["type"] == FlowResultType.ABORT
+    assert aborted["reason"] == "cannot_connect"
+    assert two_account_entry.data[CONF_ACCOUNTS] == remaining
