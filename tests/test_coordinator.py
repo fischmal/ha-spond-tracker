@@ -790,3 +790,64 @@ async def test_new_task_assignment_fires_once(mock_spond_cls, hass):
     await _do_refresh(coord)
     await hass.async_block_till_done()
     assert len(fired) == 1
+
+
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_missing_event_is_not_a_cancellation(mock_spond_cls, hass):
+    coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    original = _practice_event()
+    client = _mock_spond_instance(events=[original])
+    mock_spond_cls.return_value = client
+    removed = []
+    cancelled = []
+    hass.bus.async_listen("spond_event_removed", removed.append)
+    hass.bus.async_listen("spond_event_cancelled", cancelled.append)
+    await _do_refresh(coord)
+    client.get_events.return_value = []
+    await _do_refresh(coord)
+    await hass.async_block_till_done()
+    assert coord.last_update_success
+    assert len(removed) == 1
+    assert removed[0].data["uid"] == original["id"]
+    assert removed[0].data["reason"] == "snapshot_missing"
+    assert not cancelled
+    await _do_refresh(coord)
+    await hass.async_block_till_done()
+    assert len(removed) == 1
+
+
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_task_response_rejected_when_snapshot_unavailable(mock_spond_cls, hass):
+    coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    client = _mock_spond_instance()
+    mock_spond_cls.return_value = client
+    await _do_refresh(coord)
+    client.get_events.side_effect = OSError("synthetic outage")
+    await _do_refresh(coord)
+    mock_spond_cls.reset_mock()
+    with pytest.raises(HomeAssistantError, match="data is unavailable"):
+        await coord.async_respond_to_task("alice", "old-task", True)
+    mock_spond_cls.assert_not_called()
+
+
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_task_response_rechecks_identity_after_lock_wait(mock_spond_cls, hass):
+    coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    original = _practice_event()
+    original["tasks"] = {
+        "assignedTasks": [{"id": "T1", "name": "Kiosk", "type": "ASSIGNED", "unanswered": ["m1"]}]
+    }
+    client = _mock_spond_instance(events=[original])
+    mock_spond_cls.return_value = client
+    await _do_refresh(coord)
+    task = coord.data.tasks["alice"][0]
+    mock_spond_cls.reset_mock()
+    async with coord._api_lock:
+        pending = asyncio.create_task(
+            coord.async_respond_to_task("alice", task["task_uid_key"], True)
+        )
+        await asyncio.sleep(0)
+        coord.data.tasks["alice"] = [{**task, "task_id": "T2"}]
+    with pytest.raises(HomeAssistantError, match="task changed"):
+        await pending
+    mock_spond_cls.assert_not_called()
