@@ -104,7 +104,8 @@
     },
     "abort": {
       "already_configured": "Dieses Spond-Konto ist bereits konfiguriert.",
-      "cannot_connect": "Spond war bei der Suche nach Mitgliedern nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut."
+      "cannot_connect": "Spond war bei der Suche nach Mitgliedern nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.",
+      "account_remove_invalid": "Das letzte Konto kann nicht entfernt werden oder das ausgewählte Konto ist nicht mehr vorhanden."
     }
   },
   "issues": {
@@ -200,6 +201,44 @@
           "description": "Bis zu diesem Zeitpunkt zurückstellen. Nicht mit der Dauer kombinierbar."
         }
       }
+    }
+  },
+  "exceptions": {
+    "invalid_entity": {
+      "message": "{entity_id} ist keine Spond-Tracker-Entität."
+    },
+    "wrong_integration": {
+      "message": "{entity_id} gehört nicht zu Spond Tracker."
+    },
+    "not_loaded": {
+      "message": "Spond Tracker ist für {entity_id} nicht geladen."
+    },
+    "unknown_member": {
+      "message": "Das Mitglied für {entity_id} konnte nicht ermittelt werden."
+    },
+    "api_busy": {
+      "message": "Spond Tracker ist beschäftigt. Versuche es später erneut."
+    },
+    "unloading": {
+      "message": "Spond Tracker wird gerade entladen."
+    },
+    "unknown_task": {
+      "message": "Keine passende Spond-Aufgabe gefunden. Aktualisiere die Daten und wähle die Aufgabe erneut aus."
+    },
+    "missing_assignment": {
+      "message": "Erforderliche Konto- oder Zuweisungsinformationen fehlen. Aktualisiere die Daten und versuche es erneut."
+    },
+    "data_unavailable": {
+      "message": "Spond-Daten sind nicht verfügbar. Aktualisiere die Daten, bevor du eine Aufgabe beantwortest."
+    },
+    "task_changed": {
+      "message": "Die Spond-Aufgabe hat sich geändert. Aktualisiere die Daten und wähle sie erneut aus."
+    },
+    "response_rejected": {
+      "message": "Spond hat die Antwort auf die Aufgabe abgelehnt (HTTP {status})."
+    },
+    "response_failed": {
+      "message": "Spond konnte zum Beantworten der Aufgabe nicht erreicht werden. Versuche es später erneut."
     }
   }
 }
