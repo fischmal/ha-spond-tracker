@@ -239,6 +239,12 @@
     },
     "response_failed": {
       "message": "Kunne ikke kontakte Spond for å svare på oppgaven. Prøv igjen senere."
+    },
+    "auth_failed": {
+      "message": "Gjentatte autentiseringsfeil for en Spond-konto"
+    },
+    "snapshot_unavailable": {
+      "message": "Fullstendig Spond-datasett utilgjengelig; tidligere data beholdes"
     }
   }
 }
