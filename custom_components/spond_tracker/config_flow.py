@@ -168,7 +168,9 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    async def async_step_members(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+    async def async_step_members(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         if not self._discovered_members:
             _LOGGER.warning(
                 "No on-behalf-of members found; "
@@ -209,7 +211,9 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
         """Handle reauth when polling detects an auth failure."""
         return await self.async_step_reauth_confirm()
 
-    async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         entry = self._get_reauth_entry()
         accounts = entry.data.get(CONF_ACCOUNTS, [])
         errors: dict[str, str] = {}
@@ -262,7 +266,9 @@ class SpondTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Allow updating account credentials without removing the integration."""
         entry = self._get_reconfigure_entry()
         accounts = entry.data.get(CONF_ACCOUNTS, [])
@@ -517,7 +523,9 @@ class SpondTrackerOptionsFlow(OptionsFlow):
                 merged.setdefault(m["canonical"], m)
         return sorted(merged.values(), key=lambda m: m["display_name"]), any_fetch_ok
 
-    async def async_step_manage_members(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def async_step_manage_members(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
         """Change which members are tracked, without re-adding the account.
 
         Members are only discovered from events, so someone with no upcoming
@@ -571,7 +579,9 @@ class SpondTrackerOptionsFlow(OptionsFlow):
             ),
         )
 
-    async def async_step_remove_account(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def async_step_remove_account(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
         accounts = self.config_entry.data.get(CONF_ACCOUNTS, [])
 
         if user_input is not None:
