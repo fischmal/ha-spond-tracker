@@ -11,7 +11,11 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.spond_tracker import async_migrate_entry, async_remove_entry, async_setup_entry
+from custom_components.spond_tracker import (
+    async_migrate_entry,
+    async_remove_entry,
+    async_setup_entry,
+)
 from custom_components.spond_tracker.const import DOMAIN
 
 
