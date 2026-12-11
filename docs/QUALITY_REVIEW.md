@@ -11,7 +11,7 @@ Baseline: fork v0.13.2, commit `3fb4831c6f9ede695ee82ecb567e6489a96c782e`. Initi
 | [brands](https://contributors.home-assistant.io/core/quality-scale/brands/) | Evidence | Fork local brand assets and passing HACS validation; Core brand submission not applicable. |
 | [common-modules](https://contributors.home-assistant.io/core/quality-scale/common-modules/) | Evidence | Native HTTP client, error classifier, coordinator, helpers and entry diagnostics separated. |
 | [config-flow](https://contributors.home-assistant.io/core/quality-scale/config-flow/) | Partial | Masked password and account selectors, option descriptions; initial field descriptions and menu UX remain open. |
-| [config-flow-test-coverage](https://contributors.home-assistant.io/core/quality-scale/config-flow-test-coverage/) | Partial | Independent review at b469a94: 99.20%; #27 adds two account-removal race cases. Re-measure before claiming 100%. |
+| [config-flow-test-coverage](https://contributors.home-assistant.io/core/quality-scale/config-flow-test-coverage/) | Evidence | #27 measured 100% statement coverage (250/250); 99.68% branch-inclusive. |
 | [dependency-transparency](https://contributors.home-assistant.io/core/quality-scale/dependency-transparency/) | Evidence | No additional runtime requirements; native aiohttp client implements the former SDK request contract. |
 | [docs-actions](https://contributors.home-assistant.io/core/quality-scale/docs-actions/) | Evidence | README Actions documents respond and snooze. |
 | [docs-conditions](https://contributors.home-assistant.io/core/quality-scale/docs-conditions/) | Candidate N/A | No integration-specific condition platform. |
@@ -40,7 +40,7 @@ Baseline: fork v0.13.2, commit `3fb4831c6f9ede695ee82ecb567e6489a96c782e`. Initi
 | [log-when-unavailable](https://contributors.home-assistant.io/core/quality-scale/log-when-unavailable/) | Partial | Availability and recovery logging tested; duplicate logging remains. |
 | [parallel-updates](https://contributors.home-assistant.io/core/quality-scale/parallel-updates/) | Evidence | Read-only platforms declare PARALLEL_UPDATES = 0. |
 | [reauthentication-flow](https://contributors.home-assistant.io/core/quality-scale/reauthentication-flow/) | Evidence | Repeated auth failures including secondary accounts initiate reauth; incorrect-password UI check reported successful by maintainer. |
-| [test-coverage](https://contributors.home-assistant.io/core/quality-scale/test-coverage/) | Evidence | Independent review: 1370/1392 statements (98.42%); every measured module above 95% statements. Recheck #27. |
+| [test-coverage](https://contributors.home-assistant.io/core/quality-scale/test-coverage/) | Evidence | #27: 1374/1392 statements (98.71%); every measured module above 95% statements. |
 
 ## Gold (21)
 
@@ -62,8 +62,8 @@ Baseline: fork v0.13.2, commit `3fb4831c6f9ede695ee82ecb567e6489a96c782e`. Initi
 | [entity-device-class](https://contributors.home-assistant.io/core/quality-scale/entity-device-class/) | Evidence | Timestamp and enum classes for entry diagnostics. |
 | [entity-disabled-by-default](https://contributors.home-assistant.io/core/quality-scale/entity-disabled-by-default/) | Evidence | Optional aggregate counters disabled by default. |
 | [entity-translations](https://contributors.home-assistant.io/core/quality-scale/entity-translations/) | Evidence | DE/EN/NB parity: 102 HA string keys in b469a94 review; #27 adds two lifecycle keys. |
-| [exception-translations](https://contributors.home-assistant.io/core/quality-scale/exception-translations/) | Pending CI | Actions localized (#22); coordinator lifecycle errors localized (#27). |
-| [icon-translations](https://contributors.home-assistant.io/core/quality-scale/icon-translations/) | Pending CI | State-dependent entity icons (#22) and action icons (#27); live rendering pending. |
+| [exception-translations](https://contributors.home-assistant.io/core/quality-scale/exception-translations/) | Evidence | Actions and coordinator lifecycle exceptions localized; #27 CI passed. |
+| [icon-translations](https://contributors.home-assistant.io/core/quality-scale/icon-translations/) | Evidence | State-dependent entity and action icons; #27 CI passed; live rendering pending. |
 | [reconfiguration-flow](https://contributors.home-assistant.io/core/quality-scale/reconfiguration-flow/) | Partial | Account identity validation and error paths tested; full recovery paths remain to verify. |
 | [repair-issues](https://contributors.home-assistant.io/core/quality-scale/repair-issues/) | Evidence | Entry-scoped connection, fetch-limit and collision repairs; real-world auth behavior remains open. |
 | [stale-devices](https://contributors.home-assistant.io/core/quality-scale/stale-devices/) | Partial / intentional deviation | Explicit deselection and cleanup tested; absence from bounded discovery is not proof of stale device. |
@@ -74,7 +74,7 @@ Baseline: fork v0.13.2, commit `3fb4831c6f9ede695ee82ecb567e6489a96c782e`. Initi
 | --- | --- | --- |
 | [async-dependency](https://contributors.home-assistant.io/core/quality-scale/async-dependency/) | Evidence | Native asynchronous aiohttp client; external SDK removed. |
 | [inject-websession](https://contributors.home-assistant.io/core/quality-scale/inject-websession/) | Evidence | Runtime uses HA-managed connector with entry-owned session; discovery borrows shared HA session; cookie isolation remains L-01. |
-| [strict-typing](https://contributors.home-assistant.io/core/quality-scale/strict-typing/) | Evidence | Independent review b469a94: zero strict errors in all 15 modules; #27 makes full-package check mandatory. |
+| [strict-typing](https://contributors.home-assistant.io/core/quality-scale/strict-typing/) | Evidence | Mandatory full-package strict mypy passed in #27, zero errors in 15 modules. |
 
 ## Consolidated roadmap
 
@@ -192,13 +192,13 @@ Current deltas and outstanding items:
 | Rule | Candidate disposition |
 | --- | --- |
 | runtime-data | Evidence: typed shared entry and runtime coordinator (#23). |
-| config-flow-test-coverage | Partial: 99.20% at b469a94; two missing lines targeted by #27 tests. |
-| test-coverage | Evidence: every measured module >95% statements in PR #25; recheck candidate. |
-| action-exceptions / exception-translations | Evidence for actions; lifecycle localization added in #27, pending CI. |
+| config-flow-test-coverage | Evidence: 100% statements and 99.68% branch-inclusive at #27. |
+| test-coverage | Evidence: every measured module >95% statements in #27. |
+| action-exceptions / exception-translations | Evidence: actions and lifecycle localization, #27 CI passed. |
 | icon-translations | Evidence: state-specific diagnostic and refresh icons (#22); action icons added in #27; live rendering pending. |
 | docs-data-update | Evidence: snapshot_missing reason and restart semantics documented (#21). |
 | inject-websession | Evidence: HA transport and discovery sessions (#19); audit isolation/ownership. |
-| strict-typing | Evidence: 0 errors in independent review; #27 makes full package mandatory. |
+| strict-typing | Evidence: mandatory full-package mypy passes for 15 modules in #27. |
 | appropriate-polling / log-when-unavailable | Partial: Retry-After and duplicate logs remain. |
 | config-flow / docs-configuration-parameters | Partial: native menu and descriptions remain. |
 | reauthentication-flow / reconfiguration-flow | Partial: incorrect-password UI check reported successful; multi-account recovery needs verification. |
@@ -209,4 +209,8 @@ Unchanged rules retain their prior evidence or candidate N/A status; no blanket
 upgrade to a tier. Stable task identity migration, persistent fingerprints,
 SHA pinning, Markdown escaping, multi-entry naming and
 dashboard privacy review remain backlog. Do not sacrifice export safety for a
-Gold rule. The independent golden export is checked into tests/fixtures in #27, with exact integration-owned export and bus comparisons pending CI. See RELEASE_READINESS_0.17.0.md and CLAUDE_REVIEW_0.17.0.md.
+Gold rule. The independent golden export is checked into tests/fixtures in #27, with integration-owned export and bus comparisons passing CI. See RELEASE_READINESS_0.17.0.md and CLAUDE_REVIEW_0.17.0.md.
+
+## Final candidate evidence (PR #27)
+
+[CI run 48748574659](https://github.com/fischmal/ha-spond-tracker/actions/runs/48748574659), head `8e0f88f8106b8830ea0033dcad72cddabe813b04`: all jobs passed. 497 tests per HA version, 1374/1392 statements (98.71%), 97.89% branch-inclusive coverage, Config Flow 250/250 statements (100%), 99.68% branch-inclusive, mandatory full-package mypy zero errors in 15 modules. Golden export regression passes. Live gates remain separate; no official quality tier claimed.
