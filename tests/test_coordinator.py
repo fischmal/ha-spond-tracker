@@ -146,12 +146,19 @@ async def test_connection_error_sets_unavailable(mock_spond_cls, hass):
 
 
 @patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
-async def test_warns_once_on_first_unavailable(mock_spond_cls, hass, caplog):
+async def test_reports_once_on_first_unavailable(mock_spond_cls, hass, caplog):
     mock_spond_cls.return_value = _mock_spond_instance(error=Exception("connection timeout"))
     coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
     with caplog.at_level(logging.WARNING, logger="custom_components.spond_tracker.coordinator"):
         await _do_refresh(coord)
-    assert any("unavailable" in r.message for r in caplog.records if r.levelno == logging.WARNING)
+        await _do_refresh(coord)
+    reports = [
+        r
+        for r in caplog.records
+        if r.name.endswith("spond_tracker.coordinator") and r.levelno >= logging.WARNING
+    ]
+    assert len(reports) == 1
+    assert reports[0].levelno == logging.ERROR
 
 
 @patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
@@ -166,7 +173,14 @@ async def test_logs_recovery_after_unavailable(mock_spond_cls, hass, caplog):
     mock_spond_cls.return_value = _mock_spond_instance()
     with caplog.at_level(logging.INFO, logger="custom_components.spond_tracker.coordinator"):
         await _do_refresh(coord)
-    assert any("available again" in r.message for r in caplog.records if r.levelno == logging.INFO)
+        await _do_refresh(coord)
+    reports = [
+        r
+        for r in caplog.records
+        if r.name.endswith("spond_tracker.coordinator") and r.levelno == logging.INFO
+    ]
+    assert len(reports) == 1
+    assert "recovered" in reports[0].message
     assert coord.last_update_success is True
 
 
@@ -855,3 +869,18 @@ async def test_task_response_rechecks_identity_after_lock_wait(mock_spond_cls, h
     with pytest.raises(HomeAssistantError, match="task changed"):
         await pending
     mock_spond_cls.assert_not_called()
+
+
+@patch("custom_components.spond_tracker.coordinator.spond_lib.Spond")
+async def test_rate_limit_retains_snapshot_and_defers_next_poll(mock_spond_cls, hass):
+    coord = SpondDataUpdateCoordinator(hass, _make_entry(hass))
+    mock_spond_cls.return_value = _mock_spond_instance()
+    await _do_refresh(coord)
+    previous = coord.data
+    limited = _mock_spond_instance(error=SpondHTTPError(429, "43200"))
+    mock_spond_cls.return_value = limited
+    with patch.object(coord, "_load_strings", new=AsyncMock()), pytest.raises(UpdateFailed) as err:
+        await coord._async_update_data()
+    assert err.value.retry_after == 43200
+    assert coord.data is previous
+    limited.get_events.assert_awaited_once()

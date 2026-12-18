@@ -22,7 +22,9 @@ WINDOW = {
 )
 async def test_login_http_status_is_classified_without_body(socket_enabled, status, auth_error):
     async def login(request):
-        return web.json_response({"private": "do-not-log"}, status=status)
+        return web.json_response(
+            {"private": "do-not-log"}, status=status, headers={"Retry-After": "120"}
+        )
 
     app = web.Application()
     app.router.add_post("/auth2/login", login)
@@ -32,6 +34,7 @@ async def test_login_http_status_is_classified_without_body(socket_enabled, stat
         with pytest.raises(SpondHTTPError) as err:
             await client.get_events(**WINDOW)
         assert err.value.status == status
+        assert err.value.retry_after == (120 if status in (429, 503) else None)
         assert is_auth_error(err.value) is auth_error
         assert "do-not-log" not in str(err.value)
         assert client.token is None
@@ -160,3 +163,21 @@ async def test_invalid_event_response_structure_is_rejected(socket_enabled, body
         client.api_url = str(server.make_url("/"))
         with pytest.raises(ValueError, match="Invalid Spond event response structure"):
             await client.get_events(**WINDOW)
+
+
+@pytest.mark.parametrize(
+    ("header", "delay"),
+    [
+        (None, None),
+        ("junk", None),
+        ("0", None),
+        ("60", 60),
+        ("999999", 86400),
+        ("Sun, 06 Nov 1994 08:49:37 GMT", None),
+        ("Tue, 01 Jan 2097 00:00:00 GMT", 86400),
+    ],
+)
+def test_retry_delay(header, delay):
+    assert SpondHTTPError(429, header).retry_after == delay
+    assert SpondHTTPError(503, header).retry_after == delay
+    assert SpondHTTPError(401, header).retry_after is None

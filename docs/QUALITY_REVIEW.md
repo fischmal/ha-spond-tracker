@@ -214,3 +214,16 @@ Gold rule. The independent golden export is checked into tests/fixtures in #27, 
 ## Final candidate evidence (PR #27)
 
 [CI run 48748574659](https://github.com/fischmal/ha-spond-tracker/actions/runs/48748574659), head `8e0f88f8106b8830ea0033dcad72cddabe813b04`: all jobs passed. 497 tests per HA version, 1374/1392 statements (98.71%), 97.89% branch-inclusive coverage, Config Flow 250/250 statements (100%), 99.68% branch-inclusive, mandatory full-package mypy zero errors in 15 modules. Golden export regression passes. Live gates remain separate; no official quality tier claimed.
+
+## Post-0.17 reliability checks
+
+- Scheduled polling passes HTTP 429/503 Retry-After (seconds or HTTP date)
+  to HA's UpdateFailed, preserving the longer normal interval and limiting
+  the server hint to one day. Invalid hints use normal scheduling. HA applies
+  the hint after setup. Manual actions and discovery are not retried.
+- The coordinator delegates outage and recovery logs to HA. Per-account
+  details are debug-only. Truncation warnings remain explicit.
+- Discovery uses a cookie-free session borrowing HA's connector. Malformed
+  member records fail discovery safely. Regression tests exercise recovery
+  of the second account after a failed validation.
+- Live multi-account checks remain separate. No tier claim or export change.
