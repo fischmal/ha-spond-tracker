@@ -242,14 +242,25 @@ async def config_entry(hass, mock_setup_entry):
     return entry
 
 
-async def test_options_init_shows_form(hass, config_entry):
+async def test_options_init_shows_menu(hass, config_entry):
     result = await hass.config_entries.options.async_init(config_entry.entry_id)
-    assert result["type"] == FlowResultType.FORM
+    assert result["type"] == FlowResultType.MENU
     assert result["step_id"] == "init"
+    assert result["menu_options"] == ["polling", "manage_members", "add_account"]
+
+
+async def _open_polling(hass, entry):
+    menu = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        menu["flow_id"], {"next_step_id": "polling"}
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "polling"
+    return result
 
 
 async def test_options_init_saves_poll_interval(hass, config_entry):
-    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    result = await _open_polling(hass, config_entry)
     result2 = await hass.config_entries.options.async_configure(
         result["flow_id"], {CONF_POLL_INTERVAL: 60}
     )
@@ -258,7 +269,7 @@ async def test_options_init_saves_poll_interval(hass, config_entry):
 
 
 async def test_options_init_default_poll_interval(hass, config_entry):
-    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    result = await _open_polling(hass, config_entry)
     schema = result["data_schema"].schema
     poll_key = next(k for k in schema if str(k) == CONF_POLL_INTERVAL)
     assert poll_key.default() == DEFAULT_POLL_INTERVAL
@@ -266,14 +277,14 @@ async def test_options_init_default_poll_interval(hass, config_entry):
 
 async def test_options_uninvited_defaults_to_off(hass, config_entry):
     """Opt-in: fetching them multiplies the payload sevenfold."""
-    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    result = await _open_polling(hass, config_entry)
     schema = result["data_schema"].schema
     key = next(k for k in schema if str(k) == CONF_INCLUDE_UNINVITED)
     assert key.default() is DEFAULT_INCLUDE_UNINVITED is False
 
 
 async def test_options_saves_uninvited_choice(hass, config_entry):
-    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    result = await _open_polling(hass, config_entry)
     result2 = await hass.config_entries.options.async_configure(
         result["flow_id"], {CONF_POLL_INTERVAL: 30, CONF_INCLUDE_UNINVITED: True}
     )
@@ -283,7 +294,7 @@ async def test_options_saves_uninvited_choice(hass, config_entry):
 
 async def test_options_uninvited_keeps_previous_choice_as_default(hass, config_entry):
     hass.config_entries.async_update_entry(config_entry, options={CONF_INCLUDE_UNINVITED: True})
-    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    result = await _open_polling(hass, config_entry)
     schema = result["data_schema"].schema
     key = next(k for k in schema if str(k) == CONF_INCLUDE_UNINVITED)
     assert key.default() is True
@@ -291,7 +302,7 @@ async def test_options_uninvited_keeps_previous_choice_as_default(hass, config_e
 
 async def test_options_window_defaults_match_current_behaviour(hass, config_entry):
     """Defaults must reproduce the pre-existing 60-day fetch exactly."""
-    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    result = await _open_polling(hass, config_entry)
     schema = result["data_schema"].schema
     window = next(k for k in schema if str(k) == CONF_EVENT_WINDOW_DAYS)
     horizon = next(k for k in schema if str(k) == CONF_UNINVITED_HORIZON_DAYS)
@@ -300,7 +311,7 @@ async def test_options_window_defaults_match_current_behaviour(hass, config_entr
 
 
 async def test_options_saves_both_windows(hass, config_entry):
-    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    result = await _open_polling(hass, config_entry)
     result2 = await hass.config_entries.options.async_configure(
         result["flow_id"],
         {
@@ -320,7 +331,7 @@ async def test_options_windows_keep_previous_values_as_defaults(hass, config_ent
         config_entry,
         options={CONF_EVENT_WINDOW_DAYS: 30, CONF_UNINVITED_HORIZON_DAYS: 5},
     )
-    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    result = await _open_polling(hass, config_entry)
     schema = result["data_schema"].schema
     window = next(k for k in schema if str(k) == CONF_EVENT_WINDOW_DAYS)
     horizon = next(k for k in schema if str(k) == CONF_UNINVITED_HORIZON_DAYS)
@@ -329,14 +340,14 @@ async def test_options_windows_keep_previous_values_as_defaults(hass, config_ent
 
 
 async def test_options_night_polling_defaults_to_off(hass, config_entry):
-    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    result = await _open_polling(hass, config_entry)
     schema = result["data_schema"].schema
     night = next(k for k in schema if str(k) == CONF_NIGHT_POLL_INTERVAL)
     assert night.default() == 0
 
 
 async def test_options_saves_night_polling(hass, config_entry):
-    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    result = await _open_polling(hass, config_entry)
     result2 = await hass.config_entries.options.async_configure(
         result["flow_id"],
         {
@@ -356,6 +367,7 @@ async def test_options_saves_night_polling(hass, config_entry):
 
 async def test_options_add_account_flow(hass, config_entry):
     """Adding a second account with new members merges them in."""
+    hass.config_entries.async_update_entry(config_entry, options={CONF_POLL_INTERVAL: 47})
     new_members = [{"canonical": "carol", "display_name": "Carol White"}]
 
     result = await hass.config_entries.options.async_init(config_entry.entry_id)
@@ -364,7 +376,7 @@ async def test_options_add_account_flow(hass, config_entry):
         return_value=new_members,
     ):
         result2 = await hass.config_entries.options.async_configure(
-            result["flow_id"], {CONF_POLL_INTERVAL: DEFAULT_POLL_INTERVAL, "action": "add"}
+            result["flow_id"], {"next_step_id": "add_account"}
         )
         assert result2["step_id"] == "add_account"
 
@@ -379,6 +391,7 @@ async def test_options_add_account_flow(hass, config_entry):
         result3["flow_id"], {CONF_MEMBERS: ["carol"]}
     )
     assert result4["type"] == FlowResultType.CREATE_ENTRY
+    assert result4["data"] == {CONF_POLL_INTERVAL: 47}
 
     updated = hass.config_entries.async_get_entry(config_entry.entry_id)
     assert len(updated.data[CONF_ACCOUNTS]) == 2
@@ -393,7 +406,7 @@ async def test_options_add_account_invalid_auth(hass, config_entry):
         side_effect=InvalidAuth("bad"),
     ):
         result2 = await hass.config_entries.options.async_configure(
-            result["flow_id"], {CONF_POLL_INTERVAL: DEFAULT_POLL_INTERVAL, "action": "add"}
+            result["flow_id"], {"next_step_id": "add_account"}
         )
         result3 = await hass.config_entries.options.async_configure(
             result2["flow_id"],
@@ -407,7 +420,7 @@ async def test_options_add_duplicate_account_is_noop(hass, config_entry):
     """Adding an already-configured account just saves options without merging."""
     result = await hass.config_entries.options.async_init(config_entry.entry_id)
     result2 = await hass.config_entries.options.async_configure(
-        result["flow_id"], {CONF_POLL_INTERVAL: DEFAULT_POLL_INTERVAL, "action": "add"}
+        result["flow_id"], {"next_step_id": "add_account"}
     )
     result3 = await hass.config_entries.options.async_configure(
         result2["flow_id"],
@@ -460,7 +473,7 @@ async def test_options_remove_account(hass, two_account_entry):
         result = await hass.config_entries.options.async_init(two_account_entry.entry_id)
         result2 = await hass.config_entries.options.async_configure(
             result["flow_id"],
-            {CONF_POLL_INTERVAL: DEFAULT_POLL_INTERVAL, "action": "remove"},
+            {"next_step_id": "remove_account"},
         )
         assert result2["step_id"] == "remove_account"
 
@@ -478,16 +491,7 @@ async def test_options_remove_account(hass, two_account_entry):
 async def test_options_remove_not_shown_with_single_account(hass, config_entry):
     """The remove action is not offered when there is only one account."""
     result = await hass.config_entries.options.async_init(config_entry.entry_id)
-    schema = result["data_schema"].schema
-    action_key = next((k for k in schema if str(k) == "action"), None)
-    if action_key is not None:
-        # If action selector exists, "remove" must not be in its options
-        selector_cfg = schema[action_key]
-        options_in_selector = [
-            o if isinstance(o, str) else o.get("value", o)
-            for o in (getattr(selector_cfg, "config", {}) or {}).get("options", [])
-        ]
-        assert "remove" not in options_in_selector
+    assert "remove_account" not in result["menu_options"]
 
 
 # ── OptionsFlow: manage members ───────────────────────────────────────────────
@@ -502,7 +506,7 @@ async def _open_manage_members(hass, entry, discovered):
         result = await hass.config_entries.options.async_init(entry.entry_id)
         return await hass.config_entries.options.async_configure(
             result["flow_id"],
-            {CONF_POLL_INTERVAL: DEFAULT_POLL_INTERVAL, "action": "members"},
+            {"next_step_id": "manage_members"},
         )
 
 
@@ -538,6 +542,9 @@ async def test_options_manage_members_defaults_to_tracked(hass, config_entry):
 async def test_options_manage_members_untracks_and_cleans_registry(hass, config_entry):
     """Deselecting a member drops it and removes its entities."""
     ent_reg = er.async_get(hass)
+    kept = ent_reg.async_get_or_create(
+        "sensor", DOMAIN, f"{config_entry.entry_id}_alice_events", config_entry=config_entry
+    )
     ent_reg.async_get_or_create(
         "sensor",
         DOMAIN,
@@ -552,6 +559,7 @@ async def test_options_manage_members_untracks_and_cleans_registry(hass, config_
     )
     assert result2["type"] == FlowResultType.CREATE_ENTRY
 
+    assert ent_reg.async_get(kept.entity_id) is not None
     updated = hass.config_entries.async_get_entry(config_entry.entry_id)
     assert [m["canonical"] for m in updated.data[CONF_MEMBERS]] == ["alice"]
     assert (
@@ -600,7 +608,7 @@ async def test_options_manage_members_aborts_when_spond_unreachable(hass, config
         result = await hass.config_entries.options.async_init(config_entry.entry_id)
         result2 = await hass.config_entries.options.async_configure(
             result["flow_id"],
-            {CONF_POLL_INTERVAL: DEFAULT_POLL_INTERVAL, "action": "members"},
+            {"next_step_id": "manage_members"},
         )
     assert result2["type"] == FlowResultType.ABORT
     assert result2["reason"] == "cannot_connect"
@@ -626,7 +634,7 @@ async def test_options_manage_members_survives_one_failing_account(hass, two_acc
         result = await hass.config_entries.options.async_init(two_account_entry.entry_id)
         result2 = await hass.config_entries.options.async_configure(
             result["flow_id"],
-            {CONF_POLL_INTERVAL: DEFAULT_POLL_INTERVAL, "action": "members"},
+            {"next_step_id": "manage_members"},
         )
     assert result2["step_id"] == "manage_members"
     assert len(calls) == 2
@@ -852,7 +860,7 @@ async def test_remove_account_preserves_members_after_partial_discovery(hass, tw
     ):
         result = await hass.config_entries.options.async_init(entry.entry_id)
         result = await hass.config_entries.options.async_configure(
-            result["flow_id"], {CONF_POLL_INTERVAL: DEFAULT_POLL_INTERVAL, "action": "remove"}
+            result["flow_id"], {"next_step_id": "remove_account"}
         )
         result = await hass.config_entries.options.async_configure(
             result["flow_id"], {"account": "a@example.com"}
@@ -867,7 +875,7 @@ async def test_remove_account_preserves_members_after_partial_discovery(hass, tw
 async def test_add_account_recovers_after_connection_error(hass, config_entry, error, caplog):
     result = await hass.config_entries.options.async_init(config_entry.entry_id)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {CONF_POLL_INTERVAL: DEFAULT_POLL_INTERVAL, "action": "add"}
+        result["flow_id"], {"next_step_id": "add_account"}
     )
     credentials = {CONF_USERNAME: "second@example.com", CONF_PASSWORD: "new"}
     with patch(
@@ -931,7 +939,7 @@ async def test_duplicate_secondary_account_across_entries(hass, config_entry):
     other.add_to_hass(hass)
     result = await hass.config_entries.options.async_init(config_entry.entry_id)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {CONF_POLL_INTERVAL: DEFAULT_POLL_INTERVAL, "action": "add"}
+        result["flow_id"], {"next_step_id": "add_account"}
     )
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {CONF_USERNAME: "SECOND@example.com", CONF_PASSWORD: "pw"}
@@ -960,7 +968,7 @@ async def test_remove_account_rejects_last_account(hass, two_account_entry):
     result = await hass.config_entries.options.async_init(two_account_entry.entry_id)
     form = await hass.config_entries.options.async_configure(
         result["flow_id"],
-        {CONF_POLL_INTERVAL: DEFAULT_POLL_INTERVAL, "action": "remove"},
+        {"next_step_id": "remove_account"},
     )
     assert form["step_id"] == "remove_account"
     remaining = [two_account_entry.data[CONF_ACCOUNTS][0]]

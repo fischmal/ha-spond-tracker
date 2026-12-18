@@ -7,6 +7,10 @@
         "data": {
           "username": "Email or phone number",
           "password": "Password"
+        },
+        "data_description": {
+          "username": "Use the email address or phone number you use to sign in to Spond.",
+          "password": "Enter the current password for this Spond account."
         }
       },
       "members": {
@@ -14,6 +18,9 @@
         "description": "Choose which members to create a calendar and sensors for.",
         "data": {
           "members": "Members to track"
+        },
+        "data_description": {
+          "members": "Select who should have calendars and sensors in Home Assistant."
         }
       },
       "reconfigure": {
@@ -22,6 +29,10 @@
         "data": {
           "username": "Email or phone number",
           "password": "New password"
+        },
+        "data_description": {
+          "username": "Choose the account whose credentials you want to update.",
+          "password": "Enter the current password for this Spond account."
         }
       },
       "reauth_confirm": {
@@ -30,6 +41,10 @@
         "data": {
           "username": "Email or phone number",
           "password": "New password"
+        },
+        "data_description": {
+          "username": "Choose the account whose credentials you want to update.",
+          "password": "Enter the current password for this Spond account."
         }
       }
     },
@@ -48,24 +63,11 @@
     "step": {
       "init": {
         "title": "Spond Tracker options",
-        "description": "Configured accounts:\n{accounts}",
-        "data": {
-          "poll_interval": "Polling interval (minutes)",
-          "night_poll_interval": "Night polling interval (minutes, 0 to poll at the same rate around the clock)",
-          "night_start": "Night starts",
-          "night_end": "Night ends",
-          "include_uninvited": "Show events whose invitation has not been sent yet",
-          "uninvited_horizon_days": "Days ahead to look for unsent invitations (needs the setting above; never exceeds the window below)",
-          "event_window_days": "Days ahead to fetch events",
-          "action": "Action"
-        },
-        "data_description": {
-          "poll_interval": "Minutes between polls during the day.",
-          "night_poll_interval": "Set to 0 to keep the daytime interval overnight.",
-          "include_uninvited": "Includes events before invitations are sent. Increases downloaded data.",
-          "uninvited_horizon_days": "Limited by the overall event window.",
-          "event_window_days": "Maximum days ahead; shorten if the API event limit is reached.",
-          "action": "Optional account or member management after saving these settings."
+        "menu_options": {
+          "polling": "Polling and event window",
+          "manage_members": "Manage tracked members",
+          "add_account": "Add Spond account",
+          "remove_account": "Remove Spond account"
         }
       },
       "manage_members": {
@@ -73,6 +75,9 @@
         "description": "Members are discovered from upcoming events, so anyone without events at setup time was not offered. Re-checked across every configured account — tick the members to track.",
         "data": {
           "members": "Members to track"
+        },
+        "data_description": {
+          "members": "Deselecting a member removes their calendars, sensors and device from Home Assistant."
         }
       },
       "add_account": {
@@ -81,6 +86,10 @@
         "data": {
           "username": "Email or phone number",
           "password": "Password"
+        },
+        "data_description": {
+          "username": "Use the email address or phone number you use to sign in to Spond.",
+          "password": "Enter the current password for this Spond account."
         }
       },
       "add_account_members": {
@@ -88,6 +97,9 @@
         "description": "Choose which new members to create a calendar and sensors for.",
         "data": {
           "members": "Members to track"
+        },
+        "data_description": {
+          "members": "Select who should have calendars and sensors in Home Assistant."
         }
       },
       "remove_account": {
@@ -95,6 +107,27 @@
         "description": "Select the account to remove. Tracked members are retained; remove unwanted members separately in Manage tracked members.",
         "data": {
           "account": "Account to remove"
+        }
+      },
+      "polling": {
+        "title": "Polling and event window",
+        "data": {
+          "poll_interval": "Polling interval (minutes)",
+          "night_poll_interval": "Night polling interval (minutes, 0 to poll at the same rate around the clock)",
+          "night_start": "Night starts",
+          "night_end": "Night ends",
+          "include_uninvited": "Show events whose invitation has not been sent yet",
+          "uninvited_horizon_days": "Days ahead to look for unsent invitations (needs the setting above; never exceeds the window below)",
+          "event_window_days": "Days ahead to fetch events"
+        },
+        "data_description": {
+          "poll_interval": "Minutes between polls during the day. (5–1440)",
+          "night_poll_interval": "Set to 0 to keep the daytime interval overnight. (0–1440)",
+          "include_uninvited": "Includes events before invitations are sent. Increases downloaded data.",
+          "uninvited_horizon_days": "1–60 days, capped by the overall event window.",
+          "event_window_days": "1–180 days. Shorten this window if the event limit is reached.",
+          "night_start": "Start of quiet hours in Home Assistant local time.",
+          "night_end": "End of quiet hours, including on the following day."
         }
       }
     },
@@ -155,13 +188,6 @@
     }
   },
   "selector": {
-    "action": {
-      "options": {
-        "members": "Manage tracked members",
-        "add": "Add account",
-        "remove": "Remove account"
-      }
-    },
     "response": {
       "options": {
         "accept": "Accept",

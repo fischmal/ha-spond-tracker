@@ -7,6 +7,10 @@
         "data": {
           "username": "E-Mail-Adresse oder Telefonnummer",
           "password": "Passwort"
+        },
+        "data_description": {
+          "username": "Verwende die E-Mail-Adresse oder Telefonnummer deiner Spond-Anmeldung.",
+          "password": "Gib das aktuelle Passwort dieses Spond-Kontos ein."
         }
       },
       "members": {
@@ -14,6 +18,9 @@
         "description": "Wähle die Mitglieder aus, für die ein Kalender und Sensoren erstellt werden sollen.",
         "data": {
           "members": "Zu berücksichtigende Mitglieder"
+        },
+        "data_description": {
+          "members": "Die Auswahl bestimmt, für wen Home Assistant Kalender und Sensoren anlegt."
         }
       },
       "reconfigure": {
@@ -22,6 +29,10 @@
         "data": {
           "username": "E-Mail-Adresse oder Telefonnummer",
           "password": "Neues Passwort"
+        },
+        "data_description": {
+          "username": "Wähle das Konto, dessen Zugangsdaten du aktualisieren möchtest.",
+          "password": "Gib das aktuelle Passwort dieses Spond-Kontos ein."
         }
       },
       "reauth_confirm": {
@@ -30,6 +41,10 @@
         "data": {
           "username": "E-Mail-Adresse oder Telefonnummer",
           "password": "Neues Passwort"
+        },
+        "data_description": {
+          "username": "Wähle das Konto, dessen Zugangsdaten du aktualisieren möchtest.",
+          "password": "Gib das aktuelle Passwort dieses Spond-Kontos ein."
         }
       }
     },
@@ -48,24 +63,11 @@
     "step": {
       "init": {
         "title": "Spond Tracker – Optionen",
-        "description": "Eingerichtete Konten:\n{accounts}",
-        "data": {
-          "poll_interval": "Abfrageintervall (Minuten)",
-          "night_poll_interval": "Nächtliches Abfrageintervall (Minuten, 0 für ein einheitliches Intervall rund um die Uhr)",
-          "night_start": "Beginn der Nachtzeit",
-          "night_end": "Ende der Nachtzeit",
-          "include_uninvited": "Veranstaltungen anzeigen, deren Einladung noch nicht versendet wurde",
-          "uninvited_horizon_days": "Vorschau für noch nicht versendete Einladungen (Tage; erfordert die obige Option und überschreitet nicht den folgenden Zeitraum)",
-          "event_window_days": "Vorschauzeitraum für Veranstaltungen (Tage)",
-          "action": "Aktion"
-        },
-        "data_description": {
-          "poll_interval": "Minuten zwischen den Abrufen tagsüber.",
-          "night_poll_interval": "0 behält das Tagesintervall auch nachts bei.",
-          "include_uninvited": "Berücksichtigt Veranstaltungen vor dem Einladungsversand. Erhöht die Datenmenge.",
-          "uninvited_horizon_days": "Wird durch das allgemeine Veranstaltungsfenster begrenzt.",
-          "event_window_days": "Maximale Tage im Voraus; bei Erreichen des API-Limits verkürzen.",
-          "action": "Optionale Konto- oder Mitgliederverwaltung nach dem Speichern dieser Einstellungen."
+        "menu_options": {
+          "polling": "Abfragezeiten und Zeitraum",
+          "manage_members": "Mitglieder verwalten",
+          "add_account": "Spond-Konto hinzufügen",
+          "remove_account": "Spond-Konto entfernen"
         }
       },
       "manage_members": {
@@ -73,6 +75,9 @@
         "description": "Mitglieder werden anhand bevorstehender Veranstaltungen ermittelt. Mitglieder ohne Veranstaltungen zum Zeitpunkt der Einrichtung wurden daher nicht angeboten. Alle eingerichteten Konten werden erneut geprüft. Wähle die gewünschten Mitglieder aus.",
         "data": {
           "members": "Zu berücksichtigende Mitglieder"
+        },
+        "data_description": {
+          "members": "Das Abwählen entfernt die zugehörigen Kalender, Sensoren und Geräte aus Home Assistant."
         }
       },
       "add_account": {
@@ -81,6 +86,10 @@
         "data": {
           "username": "E-Mail-Adresse oder Telefonnummer",
           "password": "Passwort"
+        },
+        "data_description": {
+          "username": "Verwende die E-Mail-Adresse oder Telefonnummer deiner Spond-Anmeldung.",
+          "password": "Gib das aktuelle Passwort dieses Spond-Kontos ein."
         }
       },
       "add_account_members": {
@@ -88,6 +97,9 @@
         "description": "Wähle die neuen Mitglieder aus, für die ein Kalender und Sensoren erstellt werden sollen.",
         "data": {
           "members": "Zu berücksichtigende Mitglieder"
+        },
+        "data_description": {
+          "members": "Die Auswahl bestimmt, für wen Home Assistant Kalender und Sensoren anlegt."
         }
       },
       "remove_account": {
@@ -95,6 +107,27 @@
         "description": "Wähle das zu entfernende Konto. Verfolgte Mitglieder bleiben erhalten; entferne nicht benötigte Mitglieder separat in der Mitgliederverwaltung.",
         "data": {
           "account": "Zu entfernendes Konto"
+        }
+      },
+      "polling": {
+        "title": "Abfragezeiten und Zeitraum",
+        "data": {
+          "poll_interval": "Abfrageintervall (Minuten)",
+          "night_poll_interval": "Nächtliches Abfrageintervall (Minuten, 0 für ein einheitliches Intervall rund um die Uhr)",
+          "night_start": "Beginn der Nachtzeit",
+          "night_end": "Ende der Nachtzeit",
+          "include_uninvited": "Veranstaltungen anzeigen, deren Einladung noch nicht versendet wurde",
+          "uninvited_horizon_days": "Vorschau für noch nicht versendete Einladungen (Tage; erfordert die obige Option und überschreitet nicht den folgenden Zeitraum)",
+          "event_window_days": "Vorschauzeitraum für Veranstaltungen (Tage)"
+        },
+        "data_description": {
+          "poll_interval": "Minuten zwischen den Abrufen tagsüber. (5–1440)",
+          "night_poll_interval": "0 behält das Tagesintervall auch nachts bei. (0–1440)",
+          "include_uninvited": "Berücksichtigt Veranstaltungen vor dem Einladungsversand. Erhöht die Datenmenge.",
+          "uninvited_horizon_days": "1 bis 60 Tage, höchstens bis zum Ende des Abfragezeitraums.",
+          "event_window_days": "1 bis 180 Tage. Verkürze den Zeitraum, wenn das Terminlimit erreicht wird.",
+          "night_start": "Beginn der Nacht in der lokalen Zeitzone von Home Assistant.",
+          "night_end": "Ende der Nacht, auch am Folgetag."
         }
       }
     },
@@ -155,13 +188,6 @@
     }
   },
   "selector": {
-    "action": {
-      "options": {
-        "members": "Mitglieder verwalten",
-        "add": "Konto hinzufügen",
-        "remove": "Konto entfernen"
-      }
-    },
     "response": {
       "options": {
         "accept": "Zusagen",

@@ -218,8 +218,12 @@ class TestNativeOptionsFlowKeys:
         data = _load_json(lang)
         step = data["options"]["step"]["init"]
         assert "title" in step
-        assert "poll_interval" in step["data"]
-        assert "{accounts}" in step["description"]
+        polling = data["options"]["step"]["polling"]
+        assert "poll_interval" in polling["data"]
+        assert polling["data"].keys() == polling["data_description"].keys()
+        for key in ("user", "members", "reauth_confirm", "reconfigure"):
+            form = data["config"]["step"][key]
+            assert form["data"].keys() == form["data_description"].keys()
 
     @pytest.mark.parametrize("lang", ["en", "nb", "de"])
     def test_add_account_step(self, lang: str) -> None:
@@ -244,13 +248,12 @@ class TestNativeOptionsFlowKeys:
         assert "account" in step["data"]
 
     @pytest.mark.parametrize("lang", ["en", "nb", "de"])
-    def test_selector_action_options(self, lang: str) -> None:
-        data = _load_json(lang)
-        options = data["selector"]["action"]["options"]
-        assert "add" in options
-        assert "remove" in options
-        assert options["add"].strip()
-        assert options["remove"].strip()
+    def test_menu_options(self, lang: str) -> None:
+        steps = _load_json(lang)["options"]["step"]
+        options = steps["init"]["menu_options"]
+        assert set(options) == {"polling", "manage_members", "add_account", "remove_account"}
+        for step, label in options.items():
+            assert label.strip() and step in steps
 
 
 # ── TestNativeStatusEmojiAndMarker ────────────────────────────────────────────
@@ -315,3 +318,19 @@ def test_translation_placeholders_are_preserved(lang):
         source_fields = {field for _, field, _, _ in Formatter().parse(source) if field}
         target_fields = {field for _, field, _, _ in Formatter().parse(target) if field}
         assert source_fields == target_fields, key
+
+
+@pytest.mark.parametrize("english_available", [True, False])
+def test_local_menu_survives_missing_calendar_translation(tmp_path, english_available):
+    ui = tmp_path / "translations"
+    ui.mkdir()
+    german = _load_json("de")["options"]
+    (ui / "de.json").write_text(json.dumps({"options": german}), encoding="utf-8")
+    if english_available:
+        calendar = tmp_path / "calendar_translations"
+        calendar.mkdir()
+        (calendar / "en.json").write_text('{"label":"Fallback"}', encoding="utf-8")
+    data, lang = native_load_translations(ui, "de-AT")
+    assert lang == "de"
+    assert data["options"] == german
+    assert data.get("calendar") == ({"label": "Fallback"} if english_available else None)

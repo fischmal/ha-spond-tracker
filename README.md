@@ -71,11 +71,22 @@ Setup is fully UI-based. The wizard walks through:
 2. **Members** — multi-select which family members to track. Members are
    discovered from your Spond events automatically; one entry per first name.
 
-After setup, go to **Options** to:
+Under **Settings → Devices & services → Spond Tracker → Configure**, choose
+**Polling and event window**, **Manage tracked members**, **Add Spond account**
+or **Remove Spond account**. Removal appears only for multiple accounts.
+Changing accounts or members preserves saved polling options.
+
+This cloud integration supports Spond accounts and the members you select.
+It requires no physical hardware. Automations use standard Home Assistant
+event triggers (see the event list below). There are no separate Spond
+trigger or condition platforms.
+
+Available settings and actions include the following.
+
 - Change the poll interval (default 30 minutes, range 5–1440).
-- **Night polling interval** — 0 (the default) polls at the same rate around
+- **Night polling interval** — 0–1440 minutes. 0 (the default) polls at the same rate around
   the clock. See [Polling less overnight](#polling-less-overnight).
-- **Night starts / Night ends** — the quiet window, 23:00 to 06:00 by default.
+- **Night starts / Night ends** — the quiet window in HA local time, 23:00 to 06:00 by default.
 - **Manage tracked members** — re-checks every configured account and lets you
   tick members on or off. Use this when someone was missing at setup time:
   members are only discovered from upcoming events, so anyone whose season had
@@ -84,8 +95,8 @@ After setup, go to **Options** to:
   calendar, sensors, and device.
 - **Show events whose invitation has not been sent yet** — off by default; see
   below.
-- **Days ahead to fetch events** — default 60.
-- **Days ahead to look for unsent invitations** — default 14, never more than
+- **Days ahead to fetch events** — 1–180 days, default 60.
+- **Days ahead to look for unsent invitations** — 1–60 days, default 14, never more than
   the window above.
 - Add a second (or third) Spond account.
 - Remove an account without deleting tracked members. Remove unwanted members
@@ -486,7 +497,7 @@ directly on your Home Assistant dashboard, including tasks as separate entries.
 
 The integration polls Spond once every **30 minutes** by default. You can
 change the interval in **Options** (Settings → Devices & Services →
-Spond Tracker → Configure) to any value between 5 and 1440 minutes.
+Spond Tracker → Configure → Polling and event window) to any value between 5 and 1440 minutes.
 
 Each poll requests events whose end time falls within the configured horizon
 (default 60 days, maximum 180 days). Unsent invitations use their own optional,
