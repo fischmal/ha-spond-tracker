@@ -7,6 +7,10 @@
         "data": {
           "username": "E-post eller telefonnummer",
           "password": "Passord"
+        },
+        "data_description": {
+          "username": "Bruk e-postadressen eller telefonnummeret du logger på Spond med.",
+          "password": "Skriv inn gjeldende passord for denne Spond-kontoen."
         }
       },
       "members": {
@@ -14,6 +18,9 @@
         "description": "Velg hvilke medlemmer du vil opprette kalender og sensorer for.",
         "data": {
           "members": "Medlemmer å spore"
+        },
+        "data_description": {
+          "members": "Velg hvem Home Assistant skal opprette kalendere og sensorer for."
         }
       },
       "reconfigure": {
@@ -22,6 +29,10 @@
         "data": {
           "username": "E-post eller telefonnummer",
           "password": "Nytt passord"
+        },
+        "data_description": {
+          "username": "Velg kontoen du vil oppdatere innloggingen for.",
+          "password": "Skriv inn gjeldende passord for denne Spond-kontoen."
         }
       },
       "reauth_confirm": {
@@ -30,6 +41,10 @@
         "data": {
           "username": "E-post eller telefonnummer",
           "password": "Nytt passord"
+        },
+        "data_description": {
+          "username": "Velg kontoen du vil oppdatere innloggingen for.",
+          "password": "Skriv inn gjeldende passord for denne Spond-kontoen."
         }
       }
     },
@@ -48,24 +63,11 @@
     "step": {
       "init": {
         "title": "Innstillinger for Spond Tracker",
-        "description": "Konfigurerte kontoer:\n{accounts}",
-        "data": {
-          "poll_interval": "Oppdateringsintervall (minutter)",
-          "night_poll_interval": "Oppdateringsintervall om natta (minutter, 0 for samme takt hele døgnet)",
-          "night_start": "Natta begynner",
-          "night_end": "Natta slutter",
-          "include_uninvited": "Vis arrangementer der invitasjonen ikke er sendt ennå",
-          "uninvited_horizon_days": "Dager fram for arrangementer uten utsendt invitasjon (krever innstillingen over; går aldri lenger enn vinduet under)",
-          "event_window_days": "Dager fram det hentes arrangementer for",
-          "action": "Handling"
-        },
-        "data_description": {
-          "poll_interval": "Minutter mellom oppdateringer på dagtid.",
-          "night_poll_interval": "0 beholder dagsintervallet også om natten.",
-          "include_uninvited": "Inkluderer arrangementer før invitasjoner sendes. Øker datamengden.",
-          "uninvited_horizon_days": "Begrenses av det generelle arrangementsvinduet.",
-          "event_window_days": "Maksimalt antall dager fremover; reduser ved nådd API-grense.",
-          "action": "Valgfri konto- eller medlemsadministrasjon etter lagring av innstillingene."
+        "menu_options": {
+          "polling": "Oppdatering og tidsrom",
+          "manage_members": "Behandle sporede medlemmer",
+          "add_account": "Legg til Spond-konto",
+          "remove_account": "Fjern Spond-konto"
         }
       },
       "manage_members": {
@@ -73,6 +75,9 @@
         "description": "Medlemmer oppdages fra kommende arrangementer, så den som ikke hadde arrangementer da du satte opp integrasjonen ble aldri tilbudt. Nå er alle konfigurerte kontoer sjekket på nytt — huk av medlemmene du vil spore.",
         "data": {
           "members": "Medlemmer å spore"
+        },
+        "data_description": {
+          "members": "Hvis du fjerner avmerkingen, slettes tilhørende kalendere, sensorer og enheter fra Home Assistant."
         }
       },
       "add_account": {
@@ -81,6 +86,10 @@
         "data": {
           "username": "E-post eller telefonnummer",
           "password": "Passord"
+        },
+        "data_description": {
+          "username": "Bruk e-postadressen eller telefonnummeret du logger på Spond med.",
+          "password": "Skriv inn gjeldende passord for denne Spond-kontoen."
         }
       },
       "add_account_members": {
@@ -88,6 +97,9 @@
         "description": "Velg hvilke nye medlemmer du vil opprette kalender og sensorer for.",
         "data": {
           "members": "Medlemmer å spore"
+        },
+        "data_description": {
+          "members": "Velg hvem Home Assistant skal opprette kalendere og sensorer for."
         }
       },
       "remove_account": {
@@ -95,6 +107,27 @@
         "description": "Velg kontoen som skal fjernes. Fulgte medlemmer beholdes; fjern uønskede medlemmer separat i medlemsadministrasjonen.",
         "data": {
           "account": "Konto som skal fjernes"
+        }
+      },
+      "polling": {
+        "title": "Oppdatering og tidsrom",
+        "data": {
+          "poll_interval": "Oppdateringsintervall (minutter)",
+          "night_poll_interval": "Oppdateringsintervall om natta (minutter, 0 for samme takt hele døgnet)",
+          "night_start": "Natta begynner",
+          "night_end": "Natta slutter",
+          "include_uninvited": "Vis arrangementer der invitasjonen ikke er sendt ennå",
+          "uninvited_horizon_days": "Dager fram for arrangementer uten utsendt invitasjon (krever innstillingen over; går aldri lenger enn vinduet under)",
+          "event_window_days": "Dager fram det hentes arrangementer for"
+        },
+        "data_description": {
+          "poll_interval": "Minutter mellom oppdateringer på dagtid. (5–1440)",
+          "night_poll_interval": "0 beholder dagsintervallet også om natten. (0–1440)",
+          "include_uninvited": "Inkluderer arrangementer før invitasjoner sendes. Øker datamengden.",
+          "uninvited_horizon_days": "1–60 dager, begrenset av det samlede tidsrommet.",
+          "event_window_days": "1–180 dager. Forkort tidsrommet hvis grensen for arrangementer nås.",
+          "night_start": "Nattens start i Home Assistants lokale tid.",
+          "night_end": "Nattens slutt, også neste dag."
         }
       }
     },
@@ -155,13 +188,6 @@
     }
   },
   "selector": {
-    "action": {
-      "options": {
-        "members": "Behandle sporede medlemmer",
-        "add": "Legg til konto",
-        "remove": "Fjern konto"
-      }
-    },
     "response": {
       "options": {
         "accept": "Godta",

@@ -218,8 +218,12 @@ class TestNativeOptionsFlowKeys:
         data = _load_json(lang)
         step = data["options"]["step"]["init"]
         assert "title" in step
-        assert "poll_interval" in step["data"]
-        assert "{accounts}" in step["description"]
+        polling = data["options"]["step"]["polling"]
+        assert "poll_interval" in polling["data"]
+        assert polling["data"].keys() == polling["data_description"].keys()
+        for key in ("user", "members", "reauth_confirm", "reconfigure"):
+            form = data["config"]["step"][key]
+            assert form["data"].keys() == form["data_description"].keys()
 
     @pytest.mark.parametrize("lang", ["en", "nb", "de"])
     def test_add_account_step(self, lang: str) -> None:
@@ -244,13 +248,12 @@ class TestNativeOptionsFlowKeys:
         assert "account" in step["data"]
 
     @pytest.mark.parametrize("lang", ["en", "nb", "de"])
-    def test_selector_action_options(self, lang: str) -> None:
-        data = _load_json(lang)
-        options = data["selector"]["action"]["options"]
-        assert "add" in options
-        assert "remove" in options
-        assert options["add"].strip()
-        assert options["remove"].strip()
+    def test_menu_options(self, lang: str) -> None:
+        steps = _load_json(lang)["options"]["step"]
+        options = steps["init"]["menu_options"]
+        assert set(options) == {"polling", "manage_members", "add_account", "remove_account"}
+        for step, label in options.items():
+            assert label.strip() and step in steps
 
 
 # ── TestNativeStatusEmojiAndMarker ────────────────────────────────────────────

@@ -1,24 +1,34 @@
 # Quality review and development roadmap
 
-Baseline: fork v0.13.2, commit `3fb4831c6f9ede695ee82ecb567e6489a96c782e`. Initial inventory, 2026-12-08; matrix updated on 2026-12-11 using the independent review of commit `b469a94` and proposed PR #27 changes. Earlier implementation evidence below is historical. This is a voluntary review of a custom integration, not an official Home Assistant certification or a completed compliance audit. The [54 rules](https://contributors.home-assistant.io/core/quality-scale/rules/) and [custom integration guidance](https://contributors.home-assistant.io/marketplace/guides/integrations/) are the reference. Evidence means a relevant implementation or documentation was observed, not that every acceptance condition has passed. Pending CI = implementation awaiting validation; Partial = gaps or verification needed; Review = not sufficiently inspected; Open = missing evidence or known gap; Candidate N/A = applicability must be confirmed. No tier is claimed.
+Matrix reviewed for 0.18.0 against the [54 rules](https://contributors.home-assistant.io/core/quality-scale/rules/). Evidence indicates implementation or documentation in this custom integration. It does not certify compliance. Earlier release assessments below are historical. No official tier is claimed.
+
+The four exclusions concern custom triggers, conditions and automatic discovery
+(including discovery updates). The two deliberate exceptions cover dynamic
+devices and automatic stale-device removal. A bounded cloud response cannot
+establish membership loss. Keep explicit member selection and deselection.
+
+Before publishing, check the menu in HA, live credential recovery where
+applicable, unchanged entity IDs and all_events after upgrade. Keep the
+existing export regression and translation checks. No extra service is required.
+
 
 ## Bronze (20)
 
 | Rule | Current assessment (0.17.0 candidate) | Evidence / next verification |
 | --- | --- | --- |
 | [action-setup](https://contributors.home-assistant.io/core/quality-scale/action-setup/) | Evidence | Both actions registered once in async_setup; lifecycle test dispatches them through HA. |
-| [appropriate-polling](https://contributors.home-assistant.io/core/quality-scale/appropriate-polling/) | Partial | Configurable polling and night interval, native client reuses tokens; Retry-After handling remains open. |
+| [appropriate-polling](https://contributors.home-assistant.io/core/quality-scale/appropriate-polling/) | Evidence | Scheduled polls respect Retry-After on 429/503. See post-0.17 limits below. |
 | [brands](https://contributors.home-assistant.io/core/quality-scale/brands/) | Evidence | Fork local brand assets and passing HACS validation; Core brand submission not applicable. |
 | [common-modules](https://contributors.home-assistant.io/core/quality-scale/common-modules/) | Evidence | Native HTTP client, error classifier, coordinator, helpers and entry diagnostics separated. |
-| [config-flow](https://contributors.home-assistant.io/core/quality-scale/config-flow/) | Partial | Masked password and account selectors, option descriptions; initial field descriptions and menu UX remain open. |
+| [config-flow](https://contributors.home-assistant.io/core/quality-scale/config-flow/) | Evidence | Credential field descriptions and native options menu in three languages. Account actions preserve polling options. |
 | [config-flow-test-coverage](https://contributors.home-assistant.io/core/quality-scale/config-flow-test-coverage/) | Evidence | #27 measured 100% statement coverage (250/250); 99.68% branch-inclusive. |
 | [dependency-transparency](https://contributors.home-assistant.io/core/quality-scale/dependency-transparency/) | Evidence | No additional runtime requirements; native aiohttp client implements the former SDK request contract. |
 | [docs-actions](https://contributors.home-assistant.io/core/quality-scale/docs-actions/) | Evidence | README Actions documents respond and snooze. |
-| [docs-conditions](https://contributors.home-assistant.io/core/quality-scale/docs-conditions/) | Candidate N/A | No integration-specific condition platform. |
+| [docs-conditions](https://contributors.home-assistant.io/core/quality-scale/docs-conditions/) | N/A | No integration-specific condition platform. |
 | [docs-high-level-description](https://contributors.home-assistant.io/core/quality-scale/docs-high-level-description/) | Evidence | README introduction and features. |
 | [docs-installation-instructions](https://contributors.home-assistant.io/core/quality-scale/docs-installation-instructions/) | Evidence | README HACS and manual instructions, minimum HA version; actual 0.14.0 install verified. |
 | [docs-removal-instructions](https://contributors.home-assistant.io/core/quality-scale/docs-removal-instructions/) | Evidence | README removal expanded with HACS and external calendar cleanup caveats; live removal not tested. |
-| [docs-triggers](https://contributors.home-assistant.io/core/quality-scale/docs-triggers/) | Candidate N/A | No custom trigger platform; poll-based HA events documented. |
+| [docs-triggers](https://contributors.home-assistant.io/core/quality-scale/docs-triggers/) | N/A | No custom trigger platform; poll-based HA events documented. |
 | [entity-event-setup](https://contributors.home-assistant.io/core/quality-scale/entity-event-setup/) | Evidence | CoordinatorEntity listener lifecycle and reload/unload exercised in test_lifecycle.py. |
 | [entity-unique-id](https://contributors.home-assistant.io/core/quality-scale/entity-unique-id/) | Evidence | Stable entry/member/suffix generation and reload test; first-name collision limitation remains. |
 | [has-entity-name](https://contributors.home-assistant.io/core/quality-scale/has-entity-name/) | Evidence | Sensor/calendar classes and naming tests. |
@@ -33,11 +43,11 @@ Baseline: fork v0.13.2, commit `3fb4831c6f9ede695ee82ecb567e6489a96c782e`. Initi
 | --- | --- | --- |
 | [action-exceptions](https://contributors.home-assistant.io/core/quality-scale/action-exceptions/) | Evidence | Localized HA action exceptions and regression tests (#22). |
 | [config-entry-unloading](https://contributors.home-assistant.io/core/quality-scale/config-entry-unloading/) | Evidence | Actual setup/reload/unload test in CI; inspect pending delayed storage writes independently. |
-| [docs-configuration-parameters](https://contributors.home-assistant.io/core/quality-scale/docs-configuration-parameters/) | Partial | README lists configurable options and defaults; ranges and field-level descriptions to complete. |
+| [docs-configuration-parameters](https://contributors.home-assistant.io/core/quality-scale/docs-configuration-parameters/) | Evidence | README describes defaults, limits, quiet hours and member removal. |
 | [docs-installation-parameters](https://contributors.home-assistant.io/core/quality-scale/docs-installation-parameters/) | Evidence | README prerequisites, credentials and member selection; zero-member guidance could improve. |
 | [entity-unavailable](https://contributors.home-assistant.io/core/quality-scale/entity-unavailable/) | Evidence | Failed, partial, malformed, truncated or contradictory polls retain previous coordinator data, mark unavailable; recovery regression tests. |
 | [integration-owner](https://contributors.home-assistant.io/core/quality-scale/integration-owner/) | Evidence | Fork owner declared in manifest; upstream attribution and support routing preserved. PR #8 HACS and Hassfest passed. |
-| [log-when-unavailable](https://contributors.home-assistant.io/core/quality-scale/log-when-unavailable/) | Partial | Availability and recovery logging tested; duplicate logging remains. |
+| [log-when-unavailable](https://contributors.home-assistant.io/core/quality-scale/log-when-unavailable/) | Evidence | HA owns transition logging. Tests cover repeated failures and recovery. |
 | [parallel-updates](https://contributors.home-assistant.io/core/quality-scale/parallel-updates/) | Evidence | Read-only platforms declare PARALLEL_UPDATES = 0. |
 | [reauthentication-flow](https://contributors.home-assistant.io/core/quality-scale/reauthentication-flow/) | Evidence | Repeated auth failures including secondary accounts initiate reauth; incorrect-password UI check reported successful by maintainer. |
 | [test-coverage](https://contributors.home-assistant.io/core/quality-scale/test-coverage/) | Evidence | #27: 1374/1392 statements (98.71%); every measured module above 95% statements. |
@@ -48,12 +58,12 @@ Baseline: fork v0.13.2, commit `3fb4831c6f9ede695ee82ecb567e6489a96c782e`. Initi
 | --- | --- | --- |
 | [devices](https://contributors.home-assistant.io/core/quality-scale/devices/) | Evidence | Per-member DeviceInfo; real lifecycle and naming tests; cleanup test added. |
 | [diagnostics](https://contributors.home-assistant.io/core/quality-scale/diagnostics/) | Evidence | Aggregate-only diagnostics, 100% statement coverage and installed 0.14.0 output checked. |
-| [discovery](https://contributors.home-assistant.io/core/quality-scale/discovery/) | Candidate N/A | Cloud service requires credentials; no supported automatic discovery identified. |
-| [discovery-update-info](https://contributors.home-assistant.io/core/quality-scale/discovery-update-info/) | Candidate N/A | No discovery module; confirm with rule. |
+| [discovery](https://contributors.home-assistant.io/core/quality-scale/discovery/) | N/A | Cloud service requires credentials; no supported automatic discovery identified. |
+| [discovery-update-info](https://contributors.home-assistant.io/core/quality-scale/discovery-update-info/) | N/A | No discovery module. |
 | [docs-data-update](https://contributors.home-assistant.io/core/quality-scale/docs-data-update/) | Evidence | snapshot_missing and restart baseline documented; golden comparison confirmed no cancellation inference. |
 | [docs-examples](https://contributors.home-assistant.io/core/quality-scale/docs-examples/) | Evidence | README contains example automations and task actions. |
 | [docs-known-limitations](https://contributors.home-assistant.io/core/quality-scale/docs-known-limitations/) | Evidence | First-name collisions, event-based discovery, fetch windows and unofficial API documented. |
-| [docs-supported-devices](https://contributors.home-assistant.io/core/quality-scale/docs-supported-devices/) | Candidate N/A | Cloud service, no hardware device model. |
+| [docs-supported-devices](https://contributors.home-assistant.io/core/quality-scale/docs-supported-devices/) | N/A | Cloud service, no hardware device model. |
 | [docs-supported-functions](https://contributors.home-assistant.io/core/quality-scale/docs-supported-functions/) | Evidence | README calendar, sensors, event bus and task actions. |
 | [docs-troubleshooting](https://contributors.home-assistant.io/core/quality-scale/docs-troubleshooting/) | Evidence | Repairs and entry diagnostics documented. |
 | [docs-use-cases](https://contributors.home-assistant.io/core/quality-scale/docs-use-cases/) | Evidence | README household use cases and examples. |
@@ -64,7 +74,7 @@ Baseline: fork v0.13.2, commit `3fb4831c6f9ede695ee82ecb567e6489a96c782e`. Initi
 | [entity-translations](https://contributors.home-assistant.io/core/quality-scale/entity-translations/) | Evidence | DE/EN/NB parity: 102 HA string keys in b469a94 review; #27 adds two lifecycle keys. |
 | [exception-translations](https://contributors.home-assistant.io/core/quality-scale/exception-translations/) | Evidence | Actions and coordinator lifecycle exceptions localized; #27 CI passed. |
 | [icon-translations](https://contributors.home-assistant.io/core/quality-scale/icon-translations/) | Evidence | State-dependent entity and action icons; #27 CI passed; live rendering pending. |
-| [reconfiguration-flow](https://contributors.home-assistant.io/core/quality-scale/reconfiguration-flow/) | Partial | Account identity validation and error paths tested; full recovery paths remain to verify. |
+| [reconfiguration-flow](https://contributors.home-assistant.io/core/quality-scale/reconfiguration-flow/) | Evidence | Synthetic two-account retry and credential isolation tests in #29. Live verification pending. |
 | [repair-issues](https://contributors.home-assistant.io/core/quality-scale/repair-issues/) | Evidence | Entry-scoped connection, fetch-limit and collision repairs; real-world auth behavior remains open. |
 | [stale-devices](https://contributors.home-assistant.io/core/quality-scale/stale-devices/) | Partial / intentional deviation | Explicit deselection and cleanup tested; absence from bounded discovery is not proof of stale device. |
 

@@ -329,37 +329,26 @@ class SpondTrackerOptionsFlow(OptionsFlow):
     """Handle options: poll interval, tracked members, and Spond accounts."""
 
     def __init__(self) -> None:
-        self._pending_options: dict[str, Any] = {}
         self._new_account: dict[str, str] = {}
         self._new_members: list[MemberRecord] = []
         self._member_choices: list[MemberRecord] = []
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        if user_input is not None:
-            action = user_input.pop("action", None)
-            if action == "add":
-                self._pending_options = user_input
-                return await self.async_step_add_account()
-            if action == "remove":
-                self._pending_options = user_input
-                return await self.async_step_remove_account()
-            if action == "members":
-                self._pending_options = user_input
-                return await self.async_step_manage_members()
-            return self.async_create_entry(title="", data=user_input)
-
-        current = self.config_entry.options
         accounts = self.config_entry.data.get(CONF_ACCOUNTS, [])
-        account_labels = (
-            "\n" + "\n".join(f"- {a[CONF_USERNAME]}" for a in accounts) if accounts else "—"
-        )
-
-        action_values = ["members", "add"]
+        choices = ["polling", "manage_members", "add_account"]
         if len(accounts) > 1:
-            action_values.append("remove")
+            choices.append("remove_account")
+        return self.async_show_menu(step_id="init", menu_options=choices)
 
+    async def async_step_polling(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Save fetch options independently of account and member management."""
+        if user_input is not None:
+            return self.async_create_entry(title="", data=user_input)
+        current = self.config_entry.options
         return self.async_show_form(
-            step_id="init",
+            step_id="polling",
             data_schema=vol.Schema(
                 {
                     vol.Required(
@@ -392,16 +381,8 @@ class SpondTrackerOptionsFlow(OptionsFlow):
                         CONF_EVENT_WINDOW_DAYS,
                         default=current.get(CONF_EVENT_WINDOW_DAYS, DEFAULT_EVENT_WINDOW_DAYS),
                     ): vol.All(int, vol.Range(min=1, max=180)),
-                    vol.Optional("action"): selector.SelectSelector(
-                        selector.SelectSelectorConfig(
-                            options=action_values,
-                            translation_key="action",
-                            mode=selector.SelectSelectorMode.DROPDOWN,
-                        )
-                    ),
                 }
             ),
-            description_placeholders={"accounts": account_labels},
         )
 
     async def async_step_add_account(
@@ -418,7 +399,7 @@ class SpondTrackerOptionsFlow(OptionsFlow):
                 for a in existing_accounts
             ):
                 # Account already present — just save options and reload
-                return self.async_create_entry(title="", data=self._pending_options)
+                return self.async_create_entry(title="", data=dict(self.config_entry.options))
 
             if _account_configured(self.hass, new_username):
                 return self.async_abort(reason="already_configured")
@@ -478,7 +459,7 @@ class SpondTrackerOptionsFlow(OptionsFlow):
                 "Added Spond account; new members: %d",
                 len(selected),
             )
-            return self.async_create_entry(title="", data=self._pending_options)
+            return self.async_create_entry(title="", data=dict(self.config_entry.options))
 
         if not self._new_members:
             # No new members to pick — just add the account
@@ -555,7 +536,7 @@ class SpondTrackerOptionsFlow(OptionsFlow):
                 len(selected),
                 len(dropped),
             )
-            return self.async_create_entry(title="", data=self._pending_options)
+            return self.async_create_entry(title="", data=dict(self.config_entry.options))
 
         discovered, any_fetch_ok = await self._discover_across_accounts()
         if not any_fetch_ok:
@@ -598,7 +579,7 @@ class SpondTrackerOptionsFlow(OptionsFlow):
                 data={**self.config_entry.data, CONF_ACCOUNTS: remaining},
             )
             _LOGGER.info("Removed Spond account; tracked members retained")
-            return self.async_create_entry(title="", data=self._pending_options)
+            return self.async_create_entry(title="", data=dict(self.config_entry.options))
 
         account_options = {a[CONF_USERNAME]: a[CONF_USERNAME] for a in accounts}
         return self.async_show_form(
