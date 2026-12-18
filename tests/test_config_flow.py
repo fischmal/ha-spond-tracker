@@ -995,3 +995,46 @@ async def test_account_removed_while_credentials_form_is_open(hass, two_account_
     assert result["errors"] == {"base": "unknown_account"}
     validate.assert_not_called()
     assert entry.data[CONF_ACCOUNTS] == accounts[:1]
+
+
+@pytest.mark.parametrize("source", ["reauth", "reconfigure"])
+async def test_second_account_recovery(hass, two_account_entry, source):
+    entry = two_account_entry
+    members = list(entry.data[CONF_MEMBERS])
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": source, "entry_id": entry.entry_id},
+        data=entry.data if source == "reauth" else None,
+    )
+    with patch(
+        "custom_components.spond_tracker.config_flow._validate_and_discover",
+        side_effect=[CannotConnect(), MOCK_MEMBERS],
+    ):
+        for attempt in range(2):
+            result = await hass.config_entries.flow.async_configure(
+                result["flow_id"], {CONF_USERNAME: "b@example.com", CONF_PASSWORD: "replacement"}
+            )
+            if not attempt:
+                assert result["errors"] == {"base": "cannot_connect"}
+                assert entry.data[CONF_ACCOUNTS][1][CONF_PASSWORD] == "pb"
+    assert result["reason"] == f"{source}_successful"
+    assert entry.data[CONF_MEMBERS] == members
+    assert entry.data[CONF_ACCOUNTS] == [
+        {CONF_USERNAME: "a@example.com", CONF_PASSWORD: "pa"},
+        {CONF_USERNAME: "b@example.com", CONF_PASSWORD: "replacement"},
+    ]
+
+
+@pytest.mark.parametrize("member", [None, {"id": []}, {"id": "a", "firstName": 42}])
+async def test_invalid_roster_is_not_auth_failure(hass, member):
+    from aiohttp import DummyCookieJar
+
+    with patch("custom_components.spond_tracker.config_flow.spond_lib.Spond") as factory:
+        factory.return_value.get_events = AsyncMock(
+            return_value=[{"id": "event", "recipients": {"group": {"members": [member]}}}]
+        )
+        with pytest.raises(CannotConnect):
+            await _validate_and_discover(hass, "user@example.com", "test")
+        session = factory.call_args.kwargs["session_factory"]()
+        assert isinstance(session.cookie_jar, DummyCookieJar)
+        assert session.closed

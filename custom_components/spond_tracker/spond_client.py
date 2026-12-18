@@ -5,16 +5,32 @@ tokens are included in exceptions. A borrowed HA session is never closed here.
 """
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import cast
 
 import aiohttp
 
 
+def retry_delay(value: str | None) -> float | None:
+    """Parse Retry-After seconds or HTTP date without retaining raw headers."""
+    if not value:
+        return None
+    try:
+        if value.isascii() and value.isdecimal():
+            delay = float(value)
+        else:
+            delay = (parsedate_to_datetime(value) - datetime.now(UTC)).total_seconds()
+    except ValueError, TypeError, OverflowError:
+        return None
+    return min(delay, 86400.0) if delay > 0 else None
+
+
 class SpondHTTPError(ValueError):
     """Sanitized HTTP failure."""
 
-    def __init__(self, status: int) -> None:
+    def __init__(self, status: int, retry_after: str | None = None) -> None:
+        self.retry_after = retry_delay(retry_after) if status in (429, 503) else None
         self.status = status
         super().__init__(f"Spond HTTP {status}")
 
@@ -60,7 +76,7 @@ class Spond:
             allow_redirects=False,
         ) as response:
             if response.status != 200:
-                raise SpondHTTPError(response.status)
+                raise SpondHTTPError(response.status, response.headers.get("Retry-After"))
             try:
                 result = await response.json()
             except ValueError, aiohttp.ContentTypeError:
@@ -107,7 +123,7 @@ class Spond:
             if response.status != 200:
                 if response.status in (401, 403):
                     self.token = None
-                raise SpondHTTPError(response.status)
+                raise SpondHTTPError(response.status, response.headers.get("Retry-After"))
             try:
                 result: object = await response.json()
             except ValueError, aiohttp.ContentTypeError:

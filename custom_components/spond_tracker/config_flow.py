@@ -6,13 +6,14 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
 import voluptuous as vol
+from aiohttp import DummyCookieJar
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from . import spond_client as spond_lib
 from .api_errors import is_auth_error
@@ -61,12 +62,9 @@ async def _validate_and_discover(
     Spond member IDs in different groups, but all collapse to one entry here.
     Returns list[{canonical, display_name}] — no IDs stored.
     """
-    s = spond_lib.Spond(
-        username=username,
-        password=password,
-        session_factory=lambda: async_get_clientsession(hass),
-    )
+    session = async_create_clientsession(hass, cookie_jar=DummyCookieJar(), connector_owner=False)
     try:
+        s = spond_lib.Spond(username=username, password=password, session_factory=lambda: session)
         async with asyncio.timeout(API_TIMEOUT_SECONDS):
             now = datetime.now(UTC)
             events = await s.get_events(
@@ -74,16 +72,17 @@ async def _validate_and_discover(
                 max_end=now + timedelta(days=90),
                 max_events=50,
             )
+            if not isinstance(events, list) or not all(
+                isinstance(event, dict) and event.get("id") for event in events
+            ):
+                raise ValueError("Invalid Spond event response structure")
+            return members_from_events(events)
     except Exception as exc:
         if is_auth_error(exc):
             raise InvalidAuth("Spond authentication failed") from None
         raise CannotConnect("Spond discovery failed") from None
-
-    if not isinstance(events, list) or not all(
-        isinstance(event, dict) and event.get("id") for event in events
-    ):
-        raise CannotConnect("Invalid Spond event response structure")
-    return members_from_events(events)
+    finally:
+        session.detach()
 
 
 def _remove_member_registry_entries(

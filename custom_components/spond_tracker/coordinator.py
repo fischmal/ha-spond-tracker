@@ -265,6 +265,7 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         collisions: set[tuple[str, str]] = set()
         reauth_required = False
         incomplete = False
+        retry_after = 0.0
 
         for account_number, acc in enumerate(accounts, start=1):
             acc_username = acc[CONF_USERNAME]
@@ -326,6 +327,8 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
                 successful_accounts += 1
                 self._auth_failures.pop(acc_username, None)
             except Exception as exc:
+                if isinstance(exc, spond_lib.SpondHTTPError) and exc.retry_after:
+                    retry_after = max(retry_after, exc.retry_after)
                 auth_failed = is_auth_error(exc)
                 if auth_failed:
                     count = self._auth_failures.get(acc_username, 0) + 1
@@ -333,8 +336,7 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
                     reauth_required |= count >= AUTH_FAILURE_THRESHOLD
                 else:
                     self._auth_failures.pop(acc_username, None)
-                _LOGGER.log(
-                    logging.WARNING if self.last_update_success else logging.DEBUG,
+                _LOGGER.debug(
                     "Spond account %d: %s (%s)",
                     account_number,
                     "authentication failed" if auth_failed else "fetch failed",
@@ -360,10 +362,6 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
                     translation_domain=DOMAIN,
                     translation_key="auth_failed",
                 )
-            if self.last_update_success:
-                _LOGGER.warning(
-                    "Spond Tracker: complete snapshot unavailable, integration is now unavailable"
-                )
             self._consecutive_failures += 1
             if self._consecutive_failures >= 3 and not incomplete:
                 async_create_issue(
@@ -378,6 +376,12 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
                 "Complete Spond snapshot unavailable; previous data retained",
                 translation_domain=DOMAIN,
                 translation_key="snapshot_unavailable",
+                retry_after=max(
+                    retry_after,
+                    self.update_interval.total_seconds() if self.update_interval else 0.0,
+                )
+                if retry_after
+                else None,
             )
 
         collision_issue = f"member_name_collision_{self.entry.entry_id}"
@@ -396,8 +400,6 @@ class SpondDataUpdateCoordinator(DataUpdateCoordinator[CoordinatorData]):
         self._consecutive_failures = 0
         async_delete_issue(self.hass, DOMAIN, limit_issue)
         async_delete_issue(self.hass, DOMAIN, f"cannot_connect_{self.entry.entry_id}")
-        if not self.last_update_success:
-            _LOGGER.info("Spond Tracker: integration is now available again")
 
         # Sort by start time
         for canonical in events_per_member:

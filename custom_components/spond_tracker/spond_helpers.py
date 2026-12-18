@@ -210,7 +210,16 @@ def people_in_event(ev: RawRecord) -> dict[str, MemberRecord]:
     people: dict[str, MemberRecord] = {}
 
     def _add(record: RawRecord) -> None:
+        if not isinstance(record, dict):
+            raise ValueError("Invalid Spond member")
         ident = record.get("id")
+        if ident is not None and not isinstance(ident, str):
+            raise ValueError("Invalid Spond member ID")
+        if any(
+            record.get(field) is not None and not isinstance(record[field], str)
+            for field in ("firstName", "lastName")
+        ):
+            raise ValueError("Invalid Spond member name")
         if not ident or ident in people:
             return
         first = (record.get("firstName") or "").strip()
