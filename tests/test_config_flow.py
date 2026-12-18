@@ -542,6 +542,9 @@ async def test_options_manage_members_defaults_to_tracked(hass, config_entry):
 async def test_options_manage_members_untracks_and_cleans_registry(hass, config_entry):
     """Deselecting a member drops it and removes its entities."""
     ent_reg = er.async_get(hass)
+    kept = ent_reg.async_get_or_create(
+        "sensor", DOMAIN, f"{config_entry.entry_id}_alice_events", config_entry=config_entry
+    )
     ent_reg.async_get_or_create(
         "sensor",
         DOMAIN,
@@ -556,6 +559,7 @@ async def test_options_manage_members_untracks_and_cleans_registry(hass, config_
     )
     assert result2["type"] == FlowResultType.CREATE_ENTRY
 
+    assert ent_reg.async_get(kept.entity_id) is not None
     updated = hass.config_entries.async_get_entry(config_entry.entry_id)
     assert [m["canonical"] for m in updated.data[CONF_MEMBERS]] == ["alice"]
     assert (

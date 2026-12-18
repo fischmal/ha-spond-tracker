@@ -318,3 +318,19 @@ def test_translation_placeholders_are_preserved(lang):
         source_fields = {field for _, field, _, _ in Formatter().parse(source) if field}
         target_fields = {field for _, field, _, _ in Formatter().parse(target) if field}
         assert source_fields == target_fields, key
+
+
+@pytest.mark.parametrize("english_available", [True, False])
+def test_local_menu_survives_missing_calendar_translation(tmp_path, english_available):
+    ui = tmp_path / "translations"
+    ui.mkdir()
+    german = _load_json("de")["options"]
+    (ui / "de.json").write_text(json.dumps({"options": german}), encoding="utf-8")
+    if english_available:
+        calendar = tmp_path / "calendar_translations"
+        calendar.mkdir()
+        (calendar / "en.json").write_text('{"label":"Fallback"}', encoding="utf-8")
+    data, lang = native_load_translations(ui, "de-AT")
+    assert lang == "de"
+    assert data["options"] == german
+    assert data.get("calendar") == ({"label": "Fallback"} if english_available else None)
